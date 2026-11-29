@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="de">
 <head>
+<meta name="theme-color" content="#262624">
+<meta name="color-scheme" content="dark">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Formwerk – 3D-Modelle gestalten</title>
 <style>
 :root{--bg:#262624;--s:#30302e;--s2:#3a3936;--b:#43423e;--t:#faf9f5;--m:#a09e96;--a:#d97757;--view:#1f1e1d;--g1:#55534e;--g2:#3a3936;color-scheme:dark}
-@media(prefers-color-scheme:light){:root{--bg:#faf9f5;--s:#fff;--s2:#f0eee6;--b:#e3e0d3;--t:#141413;--m:#73726c;--view:#f0eee6;--g1:#b8b5a8;--g2:#dcd9cc;color-scheme:light}}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--t);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
@@ -46,8 +47,47 @@ input[type=color]{width:100%;height:38px;border:1px solid var(--b);border-radius
 .msg.a{align-self:flex-start;border:1px solid var(--b)}
 .msg.s{align-self:center;color:var(--m);font-size:12px}
 details{margin-top:6px;color:var(--m);font-size:12px}
-.comp{display:flex;gap:6px;align-items:flex-end}
-.comp textarea{resize:none;height:44px}
+#ai{position:relative}
+.comp{display:flex;gap:6px;align-items:flex-end;background:var(--s);border:1px solid var(--b);border-radius:14px;padding:3px}
+.comp textarea{resize:none;border:0;background:none;padding:6px 4px;min-height:32px;height:32px;max-height:140px;outline:0;line-height:1.35}
+.ib{width:32px;height:32px;flex:none;border:0;background:none;color:var(--m);border-radius:10px;display:grid;place-items:center;cursor:pointer}
+.ib:hover:not(:disabled){color:var(--t)}.ib:disabled{opacity:.35;cursor:default}
+.sendb{width:32px;height:32px;flex:none;border:0;border-radius:10px;background:var(--a);display:grid;place-items:center;cursor:pointer}
+.sendb:disabled{opacity:.45;cursor:default}
+.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 4px}
+.mchip{background:none;border:0;color:var(--t);font:inherit;font-size:13px;padding:5px 8px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.mchip:hover{background:var(--s2)}.mchip span{color:var(--m)}
+.dock{position:relative;z-index:2;margin-top:-36px;display:flex;flex-direction:column}
+.dock>*{position:relative}
+.comp{z-index:2}
+#log{padding-bottom:30px;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),transparent)}
+.comp{flex-wrap:wrap}
+.thumb{order:-1;flex:0 0 100%;padding:4px 4px 2px;position:relative}
+.thumb[hidden]{display:none}
+.thumb img{display:block;width:72px;height:72px;object-fit:cover;border-radius:10px;border:1px solid var(--b);background:#1a1a19}
+.thumb button{position:absolute;top:0;left:62px;width:20px;height:20px;border-radius:50%;border:1px solid var(--b);background:var(--s2);color:var(--t);font-size:14px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.comp textarea{flex:1;min-width:0}
+.msg img.up{display:block;max-width:140px;max-height:120px;border-radius:8px;margin-bottom:6px}
+.limw{z-index:1;display:grid;grid-template-rows:0fr;margin-bottom:0;transition:grid-template-rows .4s cubic-bezier(.2,.8,.2,1),margin-bottom .4s cubic-bezier(.2,.8,.2,1)}
+.limw.show{grid-template-rows:1fr;margin-bottom:-12px}
+.limc{overflow:hidden;min-height:0}
+.lim{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--s2);border:1px solid var(--b);border-radius:14px 14px 0 0;border-bottom:0;padding:4px 5px 16px 14px;font-size:13px;transform:translateY(100%);opacity:0;transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.limw.show .lim{transform:none;opacity:1}
+.lim .btn{padding:4px 10px;font-size:12.5px;border-radius:8px}
+@media(prefers-reduced-motion:reduce){.limw,.lim{transition:none}}
+.mm{position:absolute;right:12px;width:min(236px,calc(100% - 24px));bottom:40px;background:var(--s);border:1px solid var(--b);border-radius:14px;padding:2px 12px;font-size:13px;box-shadow:0 12px 32px rgba(0,0,0,.5);z-index:6}
+.mm[hidden]{display:none}
+.mm small{display:block;color:var(--m);font-size:11.5px;line-height:1.3;margin-top:1px;font-weight:400}
+.mi,.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:7px 0;background:none;border:0;border-bottom:1px solid var(--b);color:var(--t);font:inherit;text-align:left}
+.mrow{border-bottom:0}.mi{cursor:pointer}
+.mi .ck{width:15px;height:15px;flex:none}
+.mi.on .ck{background:no-repeat center/15px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d97757' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E")}
+.sw{width:34px;height:20px;flex:none;border:0;border-radius:99px;background:var(--b);position:relative;cursor:pointer;transition:background .15s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s}
+.sw[aria-checked=true]{background:var(--a)}.sw[aria-checked=true]::after{transform:translateX(14px)}
+.pin{display:flex;gap:8px;align-items:center}
+.pin input{width:110px;text-align:center;letter-spacing:6px;font-size:18px}
+.pin.bad input{border-color:#d9534f}
 #bar{position:absolute;z-index:2;top:8px;left:8px;right:8px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}#bar>*{pointer-events:auto}.btn.sm{padding:5px 9px;font-size:13px}.btn.on{border-color:var(--a);color:var(--a)}
 #dim{position:absolute;left:12px;bottom:8px;pointer-events:none}
 #prn{max-width:140px;overflow:hidden;text-overflow:ellipsis}
@@ -119,16 +159,22 @@ details{margin-top:6px;color:var(--m);font-size:12px}
       <p class="small" id="empty">Füge oben eine Form hinzu oder lass die KI ein Modell bauen. Maße in mm.</p>
     </div>
     <div class="pane" id="ai">
-      <div class="seg"><button data-m="std" class="on">Standard</button><button data-m="pro">Pro</button></div>
-      <div class="top"><span class="small" id="info"></span><span class="small" id="cnt"></span></div>
-      <label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="think"> Denken <span class="small">(optional)</span></label>
       <div id="log"></div>
-      <div class="small" id="chip"></div>
+      <div class="dock">
+      <div class="limw" id="limw"><div class="limc"><div class="lim"><span id="limt"></span><button class="btn" id="tostd">Zu Standard wechseln</button></div></div></div>
       <div class="comp">
-        <button class="btn" id="att" title="Bild anhängen (nur Pro)">Bild</button>
+        <div class="thumb" id="thumb" hidden><img alt="Angehängtes Bild"><button id="thumbx" aria-label="Bild entfernen">×</button></div>
+        <button class="ib" id="att" aria-label="Bild anhängen" title="Bild anhängen"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg></button>
         <input type="file" id="file" accept="image/*" hidden>
-        <textarea id="q" placeholder="Was soll modelliert werden?"></textarea>
-        <button class="btn pri" id="send">Senden</button>
+        <textarea id="q" rows="1" placeholder="Was soll modelliert werden?"></textarea>
+        <button class="sendb" id="send" aria-label="Senden"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      </div>
+      </div>
+      <div class="foot"><span class="small">KI kann Fehler machen. Bitte Maße und Druckbarkeit prüfen.</span><button class="mchip" id="mchip"></button></div>
+      <div class="mm" id="mm" hidden>
+        <button class="mi" data-m="std"><span><b>Standard</b><small>Schnell und kostenlos, für einfache Modelle. Nur Text.</small></span><i class="ck"></i></button>
+        <button class="mi" data-m="pro"><span><b>Pro</b><small>Stärkeres Modell für komplexe Formen. Versteht auch Bilder.</small></span><i class="ck"></i></button>
+        <div class="mrow"><span><b>Denken</b><small>Überlegt länger, bevor es baut.</small></span><button class="sw" id="sw" role="switch" aria-checked="false" aria-label="Denken"></button></div>
       </div>
     </div>
   </section>
@@ -186,7 +232,7 @@ function check(){const out=group.children.some(m=>{const b=new THREE.Box3().setF
   $('#dim').textContent=`${P.name} · ${P.x}×${P.y}×${P.z} mm`+(out?' · außerhalb des Druckbereichs':'');$('#dim').style.color=out?'var(--a)':'var(--m)'}
 let grid;
 function theme(){scene.background=new THREE.Color(css('--view'));if(grid)scene.remove(grid);grid=bed();scene.add(grid)}
-theme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',theme);
+theme();
 new ResizeObserver(()=>{const v=$('#view'),w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}).observe($('#view'));
 (function loop(){requestAnimationFrame(loop);ctl.update();renderer.render(scene,cam)})();
 
@@ -261,14 +307,25 @@ const KO='fw_limit_off',PIN='1901';
 const unlimited=()=>{try{return localStorage.getItem(KO)==='1'}catch{return false}};
 const left=()=>unlimited()?Infinity:LIM-uses().length;
 const hit=()=>{if(unlimited())return;try{localStorage.setItem(K,JSON.stringify([...uses(),Date.now()]))}catch{}};
-function ui(){document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));const p=mode==='pro';
-  $('#info').textContent=p?'Pro: versteht Bilder, stärkeres Modell.':'Standard: kostenlos, nur Text.';
-  $('#cnt').textContent=p?(unlimited()?'Limit aufgehoben (/setlimit normal)':`${left()}/${LIM} übrig · pro Gerät / 12 Std.`):'';
-  $('#att').disabled=!p;$('#att').title=p?'Bild anhängen':'Bilder nur mit Pro';if(!p){img=null;$('#chip').textContent=''}}
-document.querySelector('.seg').onclick=e=>{if(e.target.dataset.m){mode=e.target.dataset.m;ui()}};
+let think=false;
+function limitUI(){const out=mode==='pro'&&left()<=0;$('#limw').classList.toggle('show',out);
+  if(out){const t=Math.min(...uses())+WIN;$('#limt').textContent='Du hast bis '+new Date(t).toLocaleTimeString('de',{hour:'2-digit',minute:'2-digit'})+' Uhr keine Pro-Nachrichten mehr'}}
+function ui(){const p=mode==='pro';
+  document.querySelectorAll('#mm .mi').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
+  $('#sw').setAttribute('aria-checked',think);
+  $('#mchip').innerHTML=(p?'Pro':'Standard')+(think?' <span>· Denken</span>':'');
+  if(!p&&img)setImg(null);$('#att').disabled=!p||!!img;$('#att').title=!p?'Bilder nur mit Pro':img?'Nur ein Bild möglich':'Bild anhängen';limitUI()}
+function setImg(v){img=v;const t=$('#thumb');t.hidden=!v;if(v)t.querySelector('img').src=v;$('#att').disabled=mode!=='pro'||!!v;$('#att').title=mode!=='pro'?'Bilder nur mit Pro':v?'Nur ein Bild möglich':'Bild anhängen'}
+$('#thumbx').onclick=()=>setImg(null);
+$('#mchip').onclick=e=>{e.stopPropagation();$('#mm').hidden=!$('#mm').hidden};
+$('#mm').onclick=e=>{e.stopPropagation();const m=e.target.closest('.mi');if(m){mode=m.dataset.m;ui();$('#mm').hidden=true}if(e.target.closest('#sw')){think=!think;ui()}};
+document.addEventListener('click',()=>{$('#mm').hidden=true});
+$('#tostd').onclick=()=>{mode='std';ui()};
+const grow=()=>{const q=$('#q');q.style.height='auto';q.style.height=Math.min(Math.max(q.scrollHeight,32),120)+'px'};
+$('#q').addEventListener('input',grow);
 ui();
 $('#att').onclick=()=>$('#file').click();
-$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const s=Math.min(1,768/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.8);$('#chip').textContent='Bild angehängt: '+f.name};im.src=URL.createObjectURL(f);e.target.value=''};
+$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const s=Math.min(1,768/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);setImg(c.toDataURL('image/jpeg',.8))};im.src=URL.createObjectURL(f);e.target.value=''};
 
 const SYS=`Du bist ein erstklassiger 3D-Modellierer in einem Browser-Editor (wie Tinkercad, aber mit Code). Du modellierst frei, detailreich und professionell, nicht mit nackten Grundformen. Einheiten: mm.
 ANTWORTSTIL: Schreibe IMMER zuerst 2-5 kurze Sätze auf Deutsch: was du baust, Maße und Technik (Plan der Einzelteile). Danach den Code. Danach optional ein kurzer Tipp. Nie nur Code. Dein Code erscheint als Modell-Artefakt, das der Nutzer ansieht und übernimmt.
@@ -390,22 +447,24 @@ const FMT={stl:t=>stl(t),obj:t=>obj(t),ply:t=>ply(t)};
 $('#adl').onclick=e=>{e.stopPropagation();$('#dlm').hidden=!$('#dlm').hidden};
 $('#dlm').onclick=e=>{const f=e.target.closest('button')?.dataset.f;if(!f||!curArt)return;save(FMT[f](aTris(curArt)),aName()+'.'+f);$('#dlm').hidden=true;toast('Download: '+aName()+'.'+f)};
 $('#art').addEventListener('click',e=>{if(!e.target.closest('.dl'))$('#dlm').hidden=true});
-function cmd(text){const m=text.match(/^\/setlimit\s+(\S+)(?:\s+(\S+))?\s*$/i);if(!m)return false;
-  const a=m[1].toLowerCase(),pin=m[2];$('#q').value='';
-  if(a==='reset'){
-    if(!pin)bubble('s','PIN fehlt. Eingabe: /setlimit reset <PIN>');
-    else if(pin!==PIN)bubble('s','Falsche PIN.');
-    else{try{localStorage.removeItem(K);localStorage.setItem(KO,'1')}catch{}bubble('s','Limit zurückgesetzt und aufgehoben. Mit /setlimit normal wieder normal.');ui()}
-  }else if(a==='normal'){try{localStorage.removeItem(KO);localStorage.removeItem(K)}catch{}bubble('s','Limit wieder normal ('+LIM+' Pro-Anfragen pro 12 Std.).');ui()}
-  else bubble('s','Unbekannt. Nutze /setlimit reset <PIN> oder /setlimit normal.');
+function pinAsk(q,ok){const d=bubble('s','');d.innerHTML='<div style="margin-bottom:6px">'+q+'</div><div class="pin"><input type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN"><button class="btn pri">OK</button></div>';
+  const w=d.querySelector('.pin'),i=w.querySelector('input'),go=()=>{
+    if(i.value===PIN){ok(d);ui()}
+    else{w.classList.add('bad');i.value='';i.focus()}};
+  w.querySelector('button').onclick=go;i.onkeydown=e=>{if(e.key==='Enter')go()};i.oninput=()=>{w.classList.remove('bad');if(i.value.length===4)go()};i.focus()}
+function cmd(text){const m=text.match(/^\/setlimit\s+(\S+)\s*$/i);if(!m)return false;
+  const a=m[1].toLowerCase();$('#q').value='';grow();
+  if(a==='reset')pinAsk('PIN eingeben, um das Limit aufzuheben:',d=>{try{localStorage.removeItem(K);localStorage.setItem(KO,'1')}catch{}d.textContent='Limit zurückgesetzt und aufgehoben. Mit /setlimit normal wieder normal.'});
+  else if(a==='reached')pinAsk('PIN eingeben, um das Limit als erreicht zu setzen:',d=>{try{localStorage.removeItem(KO);localStorage.setItem(K,JSON.stringify(Array(LIM).fill(Date.now())))}catch{}mode='pro';d.textContent='Limit erreicht gesetzt. Mit /setlimit normal oder /setlimit reset wieder zurück.'});
+  else if(a==='normal'){try{localStorage.removeItem(KO);localStorage.removeItem(K)}catch{}bubble('s','Limit wieder normal.');ui()}
+  else bubble('s','Unbekannt. Nutze /setlimit reset, reached oder normal.');
   return true}
 async function send(){
   const text=$('#q').value.trim();if(text.startsWith('/')&&cmd(text))return;if(!text&&!img)return;
   const pro=mode==='pro';
-  if(pro&&left()<=0){const t=Math.min(...uses())+WIN;return bubble('s','Pro-Limit erreicht. Wieder verfügbar ab '+new Date(t).toLocaleTimeString('de',{hour:'2-digit',minute:'2-digit'})+' Uhr. Standard geht weiter.')}
-  const think=$('#think').checked;
+  if(pro&&left()<=0)return limitUI();
   const content=pro&&img?[{type:'text',text:text||'Modelliere das Bild nach.'},{type:'image_url',image_url:{url:img}}]:text;
-  bubble('u',(img&&pro?'[Bild] ':'')+text);$('#q').value='';img=null;$('#chip').textContent='';
+  const ub=bubble('u',text);if(img&&pro){const im=new Image();im.className='up';im.src=img;ub.prepend(im)}$('#q').value='';grow();setImg(null);
   $('#send').disabled=true;
   const before=ser();let msgs=[...hist.slice(-6),{role:'user',content}],tries=0,counted=false,changed=false;
   try{
