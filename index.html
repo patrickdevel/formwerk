@@ -60,18 +60,22 @@ details{margin-top:6px;color:var(--m);font-size:12px}
 .ah button{width:36px;height:36px;border:0;background:none;color:var(--t);border-radius:10px;display:grid;place-items:center;cursor:pointer;padding:0}
 .ah button:hover{background:var(--s2)}
 #ai{position:relative;display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;width:100%;max-width:780px;margin:0 auto;padding:12px}
-#greet{display:none;align-items:center;justify-content:center;gap:12px;margin-bottom:10px;font:400 34px/1.15 Georgia,"Times New Roman",serif}
+#greet{display:none;align-items:center;justify-content:center;text-align:center;margin-bottom:10px;font:400 clamp(24px,7vw,34px)/1.2 Georgia,"Times New Roman",serif}
 #ai.empty{justify-content:center}
 #ai.empty #greet{display:flex}
 #ai.empty #log{display:none}
 #ai.empty .dock{margin-top:0}
 #toast{z-index:30}
 .comp{display:flex;gap:6px;align-items:flex-end;background:var(--s);border:1px solid var(--b);border-radius:14px;padding:3px}
-.comp textarea{resize:none;border:0;background:none;padding:6px 4px;min-height:32px;height:32px;max-height:140px;outline:0;line-height:1.35}
+.comp textarea{resize:none;border:0;background:none;padding:6px 4px;min-height:32px;height:32px;max-height:140px;outline:0;line-height:20px;overflow:hidden}
 .ib{width:32px;height:32px;flex:none;border:0;background:none;color:var(--m);border-radius:10px;display:grid;place-items:center;cursor:pointer}
 .ib:hover:not(:disabled){color:var(--t)}.ib:disabled{opacity:.35;cursor:default}
-.sendb{width:32px;height:32px;flex:none;border:0;border-radius:10px;background:var(--a);display:grid;place-items:center;cursor:pointer}
-.sendb:disabled{opacity:.45;cursor:default}
+.sendb{width:32px;height:32px;flex:none;border:0;border-radius:10px;background:var(--s2);color:var(--t);display:grid;place-items:center;cursor:pointer;padding:0;animation:pop .18s ease}
+.sendb:hover{background:var(--b)}
+.sendb[hidden]{display:none}
+.sq{width:13px;height:13px;border-radius:4px;background:#fff;display:block}
+@keyframes pop{from{opacity:0;transform:scale(.85)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.sendb{animation:none}}
 .foot{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 4px}
 .mchip{background:none;border:0;color:var(--t);font:inherit;font-size:13px;padding:5px 8px;border-radius:8px;cursor:pointer;white-space:nowrap}
 .mchip:hover{background:var(--s2)}.mchip span{color:var(--m)}
@@ -203,7 +207,7 @@ input:focus,textarea:focus{border-color:var(--g1)}
 </div></div>
 <div id="aipage" aria-hidden="true"><div class="ah"><button id="aback" aria-label="Zurück"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span>KI-Assistent</span></div>
     <div id="ai" class="empty">
-      <div id="greet"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="#d97757" stroke-width="3.4" stroke-linecap="round" id="ast"></svg><span id="gt"></span></div>
+      <div id="greet"><span id="gt"></span></div>
       <div id="log"></div>
       <div class="dock">
       <button id="sdown" aria-label="Nach unten scrollen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
@@ -213,7 +217,7 @@ input:focus,textarea:focus{border-color:var(--g1)}
         <button class="ib" id="att" aria-label="Bild anhängen" title="Bild anhängen"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg></button>
         <input type="file" id="file" accept="image/*" hidden>
         <textarea id="q" rows="1" spellcheck="true" placeholder="Was soll modelliert werden?"></textarea>
-        <button class="sendb" id="send" aria-label="Senden"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+        <button class="sendb" id="send" aria-label="Senden" title="Senden" hidden><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 4v7a4 4 0 0 1-4 4H4M9 10l-5 5 5 5"/></svg></button><button class="sendb" id="stop" aria-label="Stoppen" title="Stoppen" hidden><span class="sq"></span></button>
       </div>
       </div>
       <div class="foot"><span class="small">KI kann Fehler machen. Bitte Maße und Druckbarkeit prüfen.</span><button class="mchip" id="mchip"></button>      <div class="mm" id="mm" hidden>
@@ -333,16 +337,17 @@ const KO='fw_limit_off',PIN='1901';
 const unlimited=()=>{try{return localStorage.getItem(KO)==='1'}catch{return false}};
 const left=()=>unlimited()?Infinity:LIM-uses().length;
 const hit=()=>{if(unlimited())return;try{localStorage.setItem(K,JSON.stringify([...uses(),Date.now()]))}catch{}};
-let think=false;
+let think=false,busy=false,abortC=null,stopped=false;
 const AP=$('#aipage');
-function openAI(){if(AP.classList.contains('open'))return;AP.classList.add('open');AP.setAttribute('aria-hidden','false');try{history.pushState({ai:1},'')}catch{}}
+function openAI(){if(AP.classList.contains('open'))return;if(!$('#log').children.length)greet();AP.classList.add('open');AP.setAttribute('aria-hidden','false');try{history.pushState({ai:1},'')}catch{}}
 function closeAI(){if(!AP.classList.contains('open'))return;AP.classList.remove('open');AP.setAttribute('aria-hidden','true');$('#mm').hidden=true;try{if(history.state&&history.state.ai)history.back()}catch{}}
 $('#aibtn').onclick=openAI;$('#aback').onclick=closeAI;
 addEventListener('popstate',()=>{if(AP.classList.contains('open')){AP.classList.remove('open');AP.setAttribute('aria-hidden','true');$('#mm').hidden=true}});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&AP.classList.contains('open')&&$('#art').hidden)closeAI()});
 $('#tbtn').onclick=()=>{const on=$('#bar').classList.toggle('show');$('#tbtn').classList.toggle('on',on)};
-$('#ast').innerHTML=Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return`<line x1="${24+7*Math.cos(a)}" y1="${24+7*Math.sin(a)}" x2="${24+20*Math.cos(a)}" y2="${24+20*Math.sin(a)}"/>`}).join('');
-function greet(){const h=new Date().getHours();$('#gt').textContent=h<5?'Gute Nacht':h<11?'Guten Morgen':h<18?'Guten Tag':'Guten Abend'}
+function greet(){const h=new Date().getHours(),t=h<5?'Gute Nacht':h<11?'Guten Morgen':h<18?'Guten Tag':'Guten Abend';
+  const pool=[t,t,'Was steht heute an?','Was möchtest du bauen?','Was soll ich modellieren?','Woran arbeiten wir heute?','Bereit für den nächsten Druck?','Was darf es heute sein?','Neue Idee? Leg los.','Was kommt auf das Druckbett?'];
+  let x;do{x=pool[Math.floor(Math.random()*pool.length)]}while(x===$('#gt').textContent&&pool.length>1);$('#gt').textContent=x}
 function emptyUI(){$('#ai').classList.toggle('empty',!$('#log').children.length)}
 greet();
 function limitUI(){const out=mode==='pro'&&left()<=0;$('#limw').classList.toggle('show',out);
@@ -352,14 +357,15 @@ function ui(){emptyUI();const p=mode==='pro';
   $('#sw').setAttribute('aria-checked',think);
   $('#mchip').innerHTML=(p?'Pro':'Standard')+(think?' <span>· Denken</span>':'');
   if(!p&&img)setImg(null);$('#att').disabled=!p||!!img;$('#att').title=!p?'Bilder nur mit Pro':img?'Nur ein Bild möglich':'Bild anhängen';limitUI()}
-function setImg(v){img=v;const t=$('#thumb');t.hidden=!v;if(v)t.querySelector('img').src=v;$('#att').disabled=mode!=='pro'||!!v;$('#att').title=mode!=='pro'?'Bilder nur mit Pro':v?'Nur ein Bild möglich':'Bild anhängen'}
+function sendUI(){const has=!!($('#q').value.trim()||img);$('#send').hidden=busy||!has;$('#stop').hidden=!busy}
+function setImg(v){img=v;const t=$('#thumb');t.hidden=!v;if(v)t.querySelector('img').src=v;$('#att').disabled=mode!=='pro'||!!v;$('#att').title=mode!=='pro'?'Bilder nur mit Pro':v?'Nur ein Bild möglich':'Bild anhängen';sendUI()}
 $('#thumbx').onclick=()=>setImg(null);
 $('#mchip').onclick=e=>{e.stopPropagation();$('#mm').hidden=!$('#mm').hidden};
 $('#mm').onclick=e=>{e.stopPropagation();const m=e.target.closest('.mi');if(m){mode=m.dataset.m;ui();$('#mm').hidden=true}if(e.target.closest('#sw')){think=!think;ui()}};
 document.addEventListener('click',()=>{$('#mm').hidden=true});
 $('#tostd').onclick=()=>{mode='std';ui()};
-const grow=()=>{const q=$('#q');q.style.height='auto';q.style.height=Math.min(Math.max(q.scrollHeight,32),120)+'px'};
-$('#q').addEventListener('input',grow);
+const grow=()=>{sendUI();const q=$('#q');q.style.height='auto';const h=q.scrollHeight;q.style.height=Math.min(Math.max(h,32),120)+'px';q.style.overflowY=h>120?'auto':'hidden'};
+$('#q').addEventListener('input',()=>{grow();sendUI()});
 ui();
 $('#att').onclick=()=>$('#file').click();
 $('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const s=Math.min(1,768/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);setImg(c.toDataURL('image/jpeg',.8))};im.src=URL.createObjectURL(f);e.target.value=''};
@@ -442,14 +448,14 @@ function addParts(parts,code){parts.forEach((p,i)=>{
   add({type:'custom',gid:id,name:p.name||'Modell '+(i+1),color:p.color||'#d97757',pos:c.toArray(),size:sz})})}
 function ctx(){const l=ser(),codes=[...new Set(l.filter(o=>o.gid).map(o=>CODES[o.gid]))].slice(-2);if(lastArt&&!codes.includes(lastArt.code))codes.push(lastArt.code);
   return JSON.stringify(l.map(({gid,...o})=>({...o,type:gid?'modell (aus Code, pos/size = Bounding-Box)':o.type})))+(codes.length?'\nCode der vorhandenen Modelle:\n'+codes.join('\n---\n').slice(0,9000):'')}
-async function ask(pro,think,messages){const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:pro?'pro':'std',thinking:think,messages})});
+async function ask(pro,think,messages){const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},signal:abortC&&abortC.signal,body:JSON.stringify({mode:pro?'pro':'std',thinking:think,messages})});
   const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||'Fehler '+r.status);return d}
 function thinkBubble(){const el=document.createElement('div');el.className='msg a thinking';el.innerHTML='<span class="pulse"></span><span class="think"></span>';$('#log').appendChild(el);sb();const st=startThink(el.querySelector('.think'));return{stop(){st();el.remove()}}}
 function typeInto(el,text){return new Promise(res=>{
   const tn=document.createTextNode(''),cur=document.createElement('span');cur.className='cur';el.append(tn,cur);
   let i=0,id;const step=Math.max(1,Math.ceil(text.length/500));
   const fin=()=>{clearInterval(id);tn.data=text;el.onclick=null;cur.classList.add('gone');setTimeout(()=>cur.remove(),500);sb();res()};
-  id=setInterval(()=>{i+=step;tn.data=text.slice(0,i);sb();if(i>=text.length)fin()},20);el.onclick=fin})}
+  id=setInterval(()=>{i+=step;tn.data=text.slice(0,i);sb();if(i>=text.length)fin()},20);el.onclick=fin;typeInto.fin=fin})}
 function partGeo(p,copy){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(copy?p.pos.slice():p.pos,3));
   if(p.nor)g.setAttribute('normal',new THREE.BufferAttribute(copy?p.nor.slice():p.nor,3));else g.computeVertexNormals();return g}
 const ARTS=[];let lastArt=null,av=null,curArt=null;
@@ -502,12 +508,12 @@ function cmd(text){const m=text.match(/^\/setlimit\s+(\S+)\s*$/i);if(!m)return f
   else bubble('s','Unbekannt. Nutze /setlimit reset, reached oder normal.');
   return true}
 async function send(){
-  const text=$('#q').value.trim();if(text.startsWith('/')&&cmd(text))return;if(!text&&!img)return;
+  const text=$('#q').value.trim();if(text.startsWith('/')&&cmd(text))return;if(busy||(!text&&!img))return;
   const pro=mode==='pro';
   if(pro&&left()<=0)return limitUI();
   const content=pro&&img?[{type:'text',text:text||'Modelliere das Bild nach.'},{type:'image_url',image_url:{url:img}}]:text;
   const ub=bubble('u',text);if(img&&pro){const im=new Image();im.className='up';im.src=img;ub.prepend(im)}sb(true);$('#q').value='';grow();setImg(null);
-  $('#send').disabled=true;
+  busy=true;stopped=false;abortC=new AbortController();sendUI();
   const before=ser();let msgs=[...hist.slice(-6),{role:'user',content}],tries=0,counted=false,changed=false;
   try{
     for(;;){
@@ -519,6 +525,7 @@ async function send(){
       const shown=d.text.replace(/```[\s\S]*?```/g,'').replace(/\n{3,}/g,'\n\n').trim();
       const job=code?runModel(code).then(p=>({p}),e=>({e})):null;
       const a=bubble('a','');await typeInto(a,shown||'Okay.');
+      if(stopped)break;
       if(d.reasoning){const dt=document.createElement('details');dt.innerHTML='<summary>Gedanken</summary>';const q=document.createElement('div');q.textContent=d.reasoning;dt.appendChild(q);a.appendChild(dt)}
       let res=null;if(job){const st=bubble('s','Baue Modell…');res=await job;st.remove()}
       if(res&&res.e){
@@ -532,10 +539,12 @@ async function send(){
       if(changed){const after=ser();let st=0;const u=document.createElement('button');u.className='btn sm';u.style.marginTop='6px';u.textContent='Rückgängig';u.onclick=()=>{st=1-st;load(st?before:after);commit();u.textContent=st?'Wiederholen':'Rückgängig'};a.appendChild(u)}
       break;
     }
-  }catch(e){bubble('s','Fehler: '+e.message)}
-  $('#send').disabled=false;ui();
+  }catch(e){if(e.name!=='AbortError')bubble('s','Fehler: '+e.message)}
+  if(stopped)bubble('s','Gestoppt.');
+  busy=false;abortC=null;sendUI();ui();
 }
 $('#send').onclick=send;
+$('#stop').onclick=()=>{stopped=true;if(abortC)abortC.abort();if(typeInto.fin)typeInto.fin()};
 
 /* ---------- Verlauf, Modi, Tastatur ---------- */
 let H=[],hi=-1;
