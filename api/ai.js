@@ -12,7 +12,7 @@ module.exports = async (req, res) => {
       const body = {
         model: process.env.OPENROUTER_MODEL || 'google/gemini-2.5-flash', // Vision-fähig
         messages,
-        max_tokens: 4000,
+        max_tokens: 8000,
       };
       if (thinking) body.reasoning = { effort: 'medium' };
       const r = await fetch('https://openrouter.ai/api/v1/chat/completions', {
@@ -36,7 +36,7 @@ module.exports = async (req, res) => {
     const r = await fetch('https://chatgpt4free-psi.vercel.app/v1/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'gpt-4o-mini', messages: clean }),
+      body: JSON.stringify({ model: process.env.STANDARD_MODEL || 'openai', messages: clean }),
     });
     const raw = await r.text();
     let d;
