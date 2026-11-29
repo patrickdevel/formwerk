@@ -77,7 +77,15 @@ details{margin-top:6px;color:var(--m);font-size:12px}
 #avp{flex:1;min-height:180px;border-radius:12px;overflow:hidden;margin:10px 0 6px;background:var(--view)}
 #avp canvas{display:block}
 #acode{max-height:30dvh;overflow:auto;background:var(--bg);border:1px solid var(--b);border-radius:8px;padding:8px;font-size:12px;white-space:pre-wrap;margin:8px 0 0}
-#art .acts{flex-wrap:wrap}
+#art .acts{flex-wrap:wrap;align-items:center;justify-content:space-between}
+.dl{position:relative}
+.dlb{width:46px;height:46px;border:0;border-radius:12px;background:var(--a);display:grid;place-items:center;cursor:pointer}
+.dlb:active{filter:brightness(.9)}
+.dlm{position:absolute;right:0;bottom:calc(100% + 8px);min-width:140px;background:var(--s2);border:1px solid var(--b);border-radius:12px;padding:4px;box-shadow:0 8px 24px rgba(0,0,0,.45);z-index:5}
+.dlm[hidden]{display:none}
+.dlm button{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;background:none;border:0;color:var(--t);font:inherit;padding:10px 12px;border-radius:8px;cursor:pointer;text-align:left}
+.dlm button:hover,.dlm button:active{background:var(--b)}
+.dlm small{color:var(--m)}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--t);color:var(--bg);padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
 </style>
 </head>
@@ -137,7 +145,9 @@ details{margin-top:6px;color:var(--m);font-size:12px}
   <div class="top"><h2 id="atitle" style="margin:0"></h2><button class="btn sm" id="ax">Schließen</button></div>
   <div id="avp"></div><div class="small" id="ainfo"></div>
   <pre id="acode" hidden></pre>
-  <div class="acts"><button class="btn pri" id="aok">In Editor übernehmen</button><button class="btn" id="astl">STL</button><button class="btn" id="aobj">OBJ</button><button class="btn" id="acd">Code</button></div>
+  <div class="acts"><button class="btn" id="acd">Code</button>
+    <div class="dl"><div class="dlm" id="dlm" hidden><button data-f="stl">STL <small>binär</small></button><button data-f="obj">OBJ</button><button data-f="ply">PLY</button></div>
+    <button class="dlb" id="adl" aria-label="Herunterladen" title="Herunterladen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg></button></div></div>
 </div></div>
 <div id="toast"></div>
 
@@ -365,15 +375,19 @@ function openArt(a){closeArt();curArt=a;$('#atitle').textContent=a.title;
   const rs=()=>{const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;r.setSize(w,h);cm.aspect=w/h;cm.updateProjectionMatrix()};rs();fit(cm,ct,a);
   let on=true;(function loop(){if(!on)return;requestAnimationFrame(loop);ct.update();r.render(sc,cm)})();
   av={rs,stop(){on=false;r.dispose();r.forceContextLoss();r.domElement.remove()}}}
-function closeArt(){if(av){av.stop();av=null}$('#art').hidden=true}
+function closeArt(){if(av){av.stop();av=null}$('#art').hidden=true;$('#dlm').hidden=true}
 addEventListener('resize',()=>av&&av.rs());
 $('#ax').onclick=$('#artb').onclick=closeArt;
 $('#acd').onclick=()=>{$('#acode').hidden=!$('#acode').hidden;av&&av.rs()};
-$('#aok').onclick=()=>{const a=curArt;if(!a)return;if(a.replace)load([]);addParts(a.parts,a.code);select(null);commit();closeArt();tab('obj');toast('Im Editor eingefügt',undo)};
+function adopt(a){if(a.replace)load([]);addParts(a.parts,a.code);select(null);commit();toast('Im Editor eingefügt',undo)}
 const aTris=a=>{const o=[];a.parts.forEach(p=>{for(let i=0;i<p.pos.length;i+=9){const t=[];for(let v=0;v<3;v++){const k=i+v*3;t.push([p.pos[k],-p.pos[k+2],p.pos[k+1]])}o.push(t)}});return o};
 const aName=()=>(curArt.title.replace(/[^\wäöüÄÖÜß-]+/g,'_')||'modell');
-$('#astl').onclick=()=>save(stl(aTris(curArt)),aName()+'.stl');
-$('#aobj').onclick=()=>save(obj(aTris(curArt)),aName()+'.obj');
+function ply(t){let s='ply\nformat ascii 1.0\ncomment Formwerk\nelement vertex '+t.length*3+'\nproperty float x\nproperty float y\nproperty float z\nelement face '+t.length+'\nproperty list uchar int vertex_indices\nend_header\n';
+  t.forEach(a=>a.forEach(p=>s+=p.map(x=>x.toFixed(4)).join(' ')+'\n'));t.forEach((a,i)=>s+=`3 ${3*i} ${3*i+1} ${3*i+2}\n`);return s}
+const FMT={stl:t=>stl(t),obj:t=>obj(t),ply:t=>ply(t)};
+$('#adl').onclick=e=>{e.stopPropagation();$('#dlm').hidden=!$('#dlm').hidden};
+$('#dlm').onclick=e=>{const f=e.target.closest('button')?.dataset.f;if(!f||!curArt)return;save(FMT[f](aTris(curArt)),aName()+'.'+f);$('#dlm').hidden=true;toast('Download: '+aName()+'.'+f)};
+$('#art').addEventListener('click',e=>{if(!e.target.closest('.dl'))$('#dlm').hidden=true});
 async function send(){
   const text=$('#q').value.trim();if(!text&&!img)return;
   const pro=mode==='pro';
@@ -400,7 +414,7 @@ async function send(){
         bubble('s','Modell konnte nicht gebaut werden: '+res.e.message)
       }else{
         if(js){try{apply(JSON.parse(js));changed=true}catch{bubble('s','JSON-Änderung konnte nicht angewendet werden.')}}
-        if(res){const art=makeArt(res.p,code);artCard(art);openArt(art)}
+        if(res){const art=makeArt(res.p,code);artCard(art);adopt(art)}
       }
       hist.push({role:'user',content:text||'(Bild)'},{role:'assistant',content:d.text});
       if(changed){const after=ser();let st=0;const u=document.createElement('button');u.className='btn sm';u.style.marginTop='6px';u.textContent='Rückgängig';u.onclick=()=>{st=1-st;load(st?before:after);commit();u.textContent=st?'Wiederholen':'Rückgängig'};a.appendChild(u)}
