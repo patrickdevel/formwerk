@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Formwerk – 3D-Modelle gestalten</title>
+<style>
+:root{--bg:#262624;--s:#30302e;--s2:#3a3936;--b:#43423e;--t:#faf9f5;--m:#a09e96;--a:#d97757;--view:#1f1e1d;--g1:#55534e;--g2:#3a3936;color-scheme:dark}
+@media(prefers-color-scheme:light){:root{--bg:#faf9f5;--s:#fff;--s2:#f0eee6;--b:#e3e0d3;--t:#141413;--m:#73726c;--view:#f0eee6;--g1:#b8b5a8;--g2:#dcd9cc;color-scheme:light}}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--t);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid var(--b)}
+h1{font:500 21px Georgia,"Times New Roman",serif;margin:0}
+.btn{background:var(--s2);color:var(--t);border:1px solid var(--b);border-radius:8px;padding:7px 11px;font:inherit;cursor:pointer;white-space:nowrap}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.pri{background:var(--a);border-color:var(--a);color:#fff}
+#tools{display:flex;gap:6px;overflow-x:auto;padding:8px 14px;border-bottom:1px solid var(--b)}
+main{flex:1;display:flex;flex-direction:column;min-height:0}
+#view{flex:1;min-height:0;position:relative}
+#view canvas{display:block;touch-action:none}
+#panel{height:52%;background:var(--s);border-top:1px solid var(--b);display:flex;flex-direction:column;min-height:0}
+@media(min-width:860px){main{flex-direction:row}#panel{height:auto;width:390px;border-top:0;border-left:1px solid var(--b)}}
+.tabs{display:flex;border-bottom:1px solid var(--b)}
+.tabs button{flex:1;background:none;border:0;border-bottom:2px solid transparent;color:var(--m);padding:10px;font:inherit;cursor:pointer}
+.tabs button.on{color:var(--t);border-color:var(--a)}
+.pane{display:none;flex:1;min-height:0;overflow:auto;padding:12px}
+.pane.on{display:block}
+#ai.on{display:flex;flex-direction:column;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{background:var(--s2);border:1px solid var(--b);color:var(--t);border-radius:99px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}
+.chip.on{border-color:var(--a);color:var(--a)}
+label{display:block;color:var(--m);font-size:12px;margin:10px 0 4px}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+input[type=text],input[type=number],textarea{width:100%;background:var(--bg);color:var(--t);border:1px solid var(--b);border-radius:8px;padding:8px;font:inherit;font-size:16px}
+input[type=color]{width:100%;height:38px;border:1px solid var(--b);border-radius:8px;background:var(--bg);padding:2px}
+.acts{display:flex;gap:8px;margin-top:14px}
+.seg{display:flex;background:var(--bg);border:1px solid var(--b);border-radius:10px;padding:3px}
+.seg button{flex:1;background:none;border:0;border-radius:7px;padding:6px;color:var(--m);font:inherit;cursor:pointer}
+.seg button.on{background:var(--a);color:#fff}
+.small{font-size:12px;color:var(--m)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+#log{flex:1;min-height:60px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.msg{padding:8px 11px;border-radius:12px;max-width:92%;white-space:pre-wrap;word-break:break-word}
+.msg.u{align-self:flex-end;background:var(--s2)}
+.msg.a{align-self:flex-start;border:1px solid var(--b)}
+.msg.s{align-self:center;color:var(--m);font-size:12px}
+details{margin-top:6px;color:var(--m);font-size:12px}
+.comp{display:flex;gap:6px;align-items:flex-end}
+.comp textarea{resize:none;height:44px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--t);color:var(--bg);padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
+</style>
+</head>
+<body>
+<header>
+  <h1>Formwerk</h1>
+  <div style="display:flex;gap:6px">
+    <button class="btn" id="exSTL">STL</button>
+    <button class="btn" id="exOBJ">OBJ</button>
+  </div>
+</header>
+<div id="tools"></div>
+<main>
+  <div id="view"></div>
+  <section id="panel">
+    <div class="tabs"><button class="on" data-t="obj">Objekt</button><button data-t="ai">KI</button></div>
+    <div class="pane on" id="obj">
+      <div class="chips" id="list"></div>
+      <div id="form" hidden>
+        <label>Name</label><input type="text" id="fname">
+        <div id="nums"></div>
+        <label>Farbe</label><input type="color" id="fcol">
+        <div class="acts"><button class="btn" id="dup">Duplizieren</button><button class="btn" id="del">Löschen</button></div>
+      </div>
+      <p class="small" id="empty">Füge oben eine Form hinzu oder lass die KI ein Modell bauen. Maße in mm.</p>
+    </div>
+    <div class="pane" id="ai">
+      <div class="seg"><button data-m="std" class="on">Standard</button><button data-m="pro">Pro</button></div>
+      <div class="top"><span class="small" id="info"></span><span class="small" id="cnt"></span></div>
+      <label style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="think"> Denken <span class="small">(optional)</span></label>
+      <div id="log"></div>
+      <div class="small" id="chip"></div>
+      <div class="comp">
+        <button class="btn" id="att" title="Bild anhängen (nur Pro)">Bild</button>
+        <input type="file" id="file" accept="image/*" hidden>
+        <textarea id="q" placeholder="Was soll modelliert werden?"></textarea>
+        <button class="btn pri" id="send">Senden</button>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const toast=t=>{const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2200)};
+
+/* ---------- Szene ---------- */
+const scene=new THREE.Scene(),group=new THREE.Group();scene.add(group);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+$('#view').appendChild(renderer.domElement);
+const cam=new THREE.PerspectiveCamera(45,1,1,5000);cam.position.set(110,90,130);
+const ctl=new THREE.OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;
+scene.add(new THREE.HemisphereLight(0xffffff,0x666666,.9));
+const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(80,150,100);scene.add(dl);
+let grid;
+function theme(){scene.background=new THREE.Color(css('--view'));if(grid)scene.remove(grid);grid=new THREE.GridHelper(200,20,css('--g1'),css('--g2'));scene.add(grid)}
+theme();matchMedia('(prefers-color-scheme: light)').addEventListener('change',theme);
+new ResizeObserver(()=>{const v=$('#view'),w=v.clientWidth,h=v.clientHeight;if(!w||!h)return;renderer.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}).observe($('#view'));
+(function loop(){requestAnimationFrame(loop);ctl.update();renderer.render(scene,cam)})();
+
+/* ---------- Objekte ---------- */
+const GEO={box:()=>new THREE.BoxGeometry(1,1,1),sphere:()=>new THREE.SphereGeometry(.5,32,20),cylinder:()=>new THREE.CylinderGeometry(.5,.5,1,32),cone:()=>new THREE.CylinderGeometry(0,.5,1,32),torus:()=>{const g=new THREE.TorusGeometry(.5,.15,16,40);g.rotateX(Math.PI/2);return g}};
+const NAMES={box:'Würfel',sphere:'Kugel',cylinder:'Zylinder',cone:'Kegel',torus:'Torus'};
+const v3=(a,d)=>Array.isArray(a)&&a.length>=3&&a.slice(0,3).every(Number.isFinite)?a.slice(0,3):d;
+let sel=null;
+function add(o){
+  const t=GEO[o.type]?o.type:'box',size=v3(o.size,[20,20,20]).map(x=>Math.max(.01,x));
+  const m=new THREE.Mesh(GEO[t](),new THREE.MeshStandardMaterial({color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#d97757',roughness:.6,metalness:.1}));
+  m.userData={type:t,name:String(o.name||NAMES[t]+' '+(group.children.length+1)).slice(0,40)};
+  m.scale.set(...size);m.position.set(...v3(o.pos,[0,size[1]/2,0]));
+  m.rotation.set(...v3(o.rot,[0,0,0]).map(d=>d*Math.PI/180));
+  group.add(m);return m;
+}
+const r2=a=>a.map(x=>+x.toFixed(2));
+const ser=()=>group.children.map(m=>({name:m.userData.name,type:m.userData.type,pos:r2(m.position.toArray()),size:r2(m.scale.toArray()),rot:r2([m.rotation.x,m.rotation.y,m.rotation.z].map(x=>x*180/Math.PI)),color:'#'+m.material.color.getHexString()}));
+function load(list){while(group.children.length)group.remove(group.children[0]);list.forEach(add);select(null)}
+function select(m){
+  if(sel)sel.material.emissive.set(0);sel=m;if(m)m.material.emissive.set(0x333333);
+  $('#form').hidden=!m;$('#empty').hidden=!!m||group.children.length>0;
+  if(m){$('#fname').value=m.userData.name;$('#fcol').value='#'+m.material.color.getHexString();fill()}
+  list();
+}
+function list(){const l=$('#list');l.innerHTML='';group.children.forEach(m=>{const b=document.createElement('button');b.className='chip'+(m===sel?' on':'');b.textContent=m.userData.name;b.onclick=()=>select(m);l.appendChild(b)})}
+const G=[['pos','Position'],['size','Größe'],['rot','Drehung °']];
+$('#nums').innerHTML=G.map(([k,n])=>`<label>${n}</label><div class="row">${'XYZ'.split('').map((c,i)=>`<input type="number" step="any" data-k="${k}" data-i="${i}" aria-label="${n} ${c}">`).join('')}</div>`).join('');
+function fill(){if(!sel)return;const d={pos:sel.position.toArray(),size:sel.scale.toArray(),rot:[sel.rotation.x,sel.rotation.y,sel.rotation.z].map(x=>x*180/Math.PI)};document.querySelectorAll('#nums input').forEach(i=>i.value=+d[i.dataset.k][i.dataset.i].toFixed(2))}
+$('#nums').addEventListener('input',e=>{if(!sel||!e.target.dataset.k)return;const row=[...document.querySelectorAll(`#nums input[data-k="${e.target.dataset.k}"]`)].map(i=>parseFloat(i.value)||0);
+  if(e.target.dataset.k==='pos')sel.position.set(...row);else if(e.target.dataset.k==='size')sel.scale.set(...row.map(x=>Math.max(.01,x)));else sel.rotation.set(...row.map(d=>d*Math.PI/180))});
+$('#fname').oninput=e=>{if(sel){sel.userData.name=e.target.value;list()}};
+$('#fcol').oninput=e=>sel&&sel.material.color.set(e.target.value);
+$('#del').onclick=()=>{if(!sel)return;const m=sel;select(null);group.remove(m)};
+$('#dup').onclick=()=>{if(!sel)return;const o=ser()[group.children.indexOf(sel)];o.name+=' Kopie';o.pos[0]+=10;select(add(o))};
+$('#tools').innerHTML=Object.keys(NAMES).map(k=>`<button class="btn" data-add="${k}">+ ${NAMES[k]}</button>`).join('');
+$('#tools').onclick=e=>{const k=e.target.dataset.add;if(k)select(add({type:k}))};
+// Auswahl per Tippen
+let down=null;const ray=new THREE.Raycaster();
+renderer.domElement.addEventListener('pointerdown',e=>down=[e.clientX,e.clientY]);
+renderer.domElement.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;
+  const b=renderer.domElement.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:-(e.clientY-b.top)/b.height*2+1},cam);
+  const h=ray.intersectObjects(group.children)[0];select(h?h.object:null);if(h)tab('obj')});
+
+/* ---------- Export ---------- */
+function tris(){group.updateMatrixWorld(true);const out=[],v=new THREE.Vector3();
+  group.children.forEach(m=>{const p=m.geometry.attributes.position,ix=m.geometry.index,n=ix?ix.count:p.count;
+    const get=i=>{v.fromBufferAttribute(p,i).applyMatrix4(m.matrixWorld);return[v.x,-v.z,v.y]}; // Z oben für Slicer
+    for(let i=0;i<n;i+=3)out.push([0,1,2].map(k=>get(ix?ix.getX(i+k):i+k)))});return out}
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]];
+function stl(t){const b=new DataView(new ArrayBuffer(84+50*t.length));b.setUint32(80,t.length,true);
+  t.forEach((a,i)=>{const u=sub(a[1],a[0]),w=sub(a[2],a[0]);let n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]];const l=Math.hypot(...n)||1;
+    [...n.map(x=>x/l),...a.flat()].forEach((x,j)=>b.setFloat32(84+50*i+4*j,x,true))});return b.buffer}
+function obj(t){let s='# Formwerk\n';t.forEach((a,i)=>{a.forEach(p=>s+=`v ${p.map(x=>x.toFixed(4)).join(' ')}\n`);s+=`f ${3*i+1} ${3*i+2} ${3*i+3}\n`});return s}
+function save(data,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
+$('#exSTL').onclick=()=>{const t=tris();t.length?save(stl(t),'modell.stl'):toast('Nichts zum Exportieren')};
+$('#exOBJ').onclick=()=>{const t=tris();t.length?save(obj(t),'modell.obj'):toast('Nichts zum Exportieren')};
+
+/* ---------- Tabs ---------- */
+function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===t))}
+document.querySelector('.tabs').onclick=e=>e.target.dataset.t&&tab(e.target.dataset.t);
+
+/* ---------- KI ---------- */
+const LIM=5,WIN=12*3600e3,K='fw_pro_uses';
+let mode='std',img=null,hist=[];
+const uses=()=>{try{return JSON.parse(localStorage.getItem(K)||'[]').filter(t=>Date.now()-t<WIN)}catch{return[]}};
+const left=()=>LIM-uses().length;
+const hit=()=>{try{localStorage.setItem(K,JSON.stringify([...uses(),Date.now()]))}catch{}};
+function ui(){document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));const p=mode==='pro';
+  $('#info').textContent=p?'Pro: versteht Bilder, stärkeres Modell.':'Standard: kostenlos, nur Text.';
+  $('#cnt').textContent=p?`${left()}/${LIM} übrig · pro Gerät / 12 Std.`:'';
+  $('#att').disabled=!p;$('#att').title=p?'Bild anhängen':'Bilder nur mit Pro';if(!p){img=null;$('#chip').textContent=''}}
+document.querySelector('.seg').onclick=e=>{if(e.target.dataset.m){mode=e.target.dataset.m;ui()}};
+ui();
+$('#att').onclick=()=>$('#file').click();
+$('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const s=Math.min(1,768/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.8);$('#chip').textContent='Bild angehängt: '+f.name};im.src=URL.createObjectURL(f);e.target.value=''};
+
+const SYS=`Du bist ein 3D-Modellier-Assistent in einem Browser-Editor. Einheiten: mm, Y zeigt nach oben, Raster 200x200 mm um (0,0,0). Formen: box, sphere, cylinder, cone, torus. "size"=[x,y,z] Gesamtabmessung, "pos"=Mittelpunkt (liegt ein Objekt auf dem Raster, ist pos.y = size.y/2), "rot"=Grad. Baue komplexe Modelle aus mehreren Formen und achte darauf, dass Teile sich berühren oder überlappen. Antworte kurz auf Deutsch. Gib Änderungen in genau einem \`\`\`json Block aus: {"replace":false,"remove":["Name"],"objects":[{"name":"Teil","type":"box","pos":[0,10,0],"size":[20,20,20],"rot":[0,0,0],"color":"#d97757"}]}. replace:true ersetzt die ganze Szene. Ohne Änderung kein JSON-Block.`;
+function bubble(c,t){const d=document.createElement('div');d.className='msg '+c;d.textContent=t;$('#log').appendChild(d);$('#log').scrollTop=1e9;return d}
+function apply(j){const before=ser();
+  if(j.replace)load([]);
+  if(Array.isArray(j.remove))j.remove.forEach(n=>{const m=group.children.find(x=>x.userData.name===n);if(m)group.remove(m)});
+  (Array.isArray(j.objects)?j.objects:[]).forEach(add);select(null);return before}
+async function send(){
+  const text=$('#q').value.trim();if(!text&&!img)return;
+  const pro=mode==='pro';
+  if(pro&&left()<=0){const t=Math.min(...uses())+WIN;return bubble('s','Pro-Limit erreicht. Wieder verfügbar ab '+new Date(t).toLocaleTimeString('de',{hour:'2-digit',minute:'2-digit'})+' Uhr. Standard geht weiter.')}
+  const think=$('#think').checked;
+  const content=pro&&img?[{type:'text',text:text||'Modelliere das Bild nach.'},{type:'image_url',image_url:{url:img}}]:text;
+  bubble('u',(img&&pro?'[Bild] ':'')+text);$('#q').value='';img=null;$('#chip').textContent='';
+  const sys=SYS+(think&&!pro?' Überlege zuerst Schritt für Schritt, bevor du antwortest.':'')+'\nAktuelle Szene: '+JSON.stringify(ser());
+  const wait=bubble('s','…');$('#send').disabled=true;
+  try{
+    const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode,thinking:think,messages:[{role:'system',content:sys},...hist.slice(-6),{role:'user',content}]})});
+    const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||'Fehler '+r.status);
+    if(pro)hit();
+    hist.push({role:'user',content:text||'(Bild)'},{role:'assistant',content:d.text});
+    const m=d.text.match(/```json\s*([\s\S]*?)```/);let before=null;
+    if(m){try{before=apply(JSON.parse(m[1]))}catch{bubble('s','Antwort konnte nicht angewendet werden.')}}
+    wait.remove();
+    const a=bubble('a',d.text.replace(/```json[\s\S]*?```/,'').trim()||(before?'Modell aktualisiert.':'…'));
+    if(d.reasoning){const dt=document.createElement('details');dt.innerHTML='<summary>Gedanken</summary>';const p=document.createElement('div');p.textContent=d.reasoning;dt.appendChild(p);a.appendChild(dt)}
+    if(before){const u=document.createElement('button');u.className='btn';u.style.marginTop='6px';u.textContent='Rückgängig';u.onclick=()=>{load(before);u.remove()};a.appendChild(u)}
+  }catch(e){wait.remove();bubble('s','Fehler: '+e.message)}
+  $('#send').disabled=false;ui();
+}
+$('#send').onclick=send;
+$('#q').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&innerWidth>860){e.preventDefault();send()}};
+</script>
+</body>
+</html>
