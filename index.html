@@ -582,6 +582,7 @@ function fixMsg(m){let h='';
   if(/roundRadius/i.test(m))h=' Hinweis: roundRadius muss deutlich kleiner als die halbe kleinste Kante sein. Nutze rbox([x,y,z],radius) mit kleinem Radius.';
   else if(/before initialization/i.test(m)){const v=(m.match(/'([^']+)'/)||[])[1];h=' Hinweis: Deklariere jede Variable'+(v?' ('+v+')':'')+' VOR ihrer ersten Verwendung und nutze sie nie in ihrer eigenen Initialisierung.'}
   else if(/not defined/i.test(m))h=' Hinweis: Es gibt nur die im Prompt genannten Funktionen. Eigene Hilfsfunktionen musst du selbst definieren.';
+  else if(/unexpected end|unterminated|missing \)|unexpected token/i.test(m))h=' Hinweis: Dein Code wurde vermutlich abgeschnitten oder hat eine fehlende Klammer. Schreibe ihn kürzer (weniger Details) und schließe den Block mit ```.';
   return 'Fehler beim Ausführen des Codes: '+m+'.'+h+' Korrigiere den Code und gib ihn komplett erneut aus. Antworte kurz: 1-2 Sätze und der Code.'}
 async function send(){
   const text=$('#q').value.trim();if(text.startsWith('/')&&cmd(text))return;if(busy||(!text&&!img))return;
@@ -597,8 +598,8 @@ async function send(){
       const w=thinkBubble();let d;
       try{d=await ask(pro,think,[{role:'system',content:sys},...msgs])}finally{w.stop()}
       if(pro&&!counted){hit();counted=true}
-      const code=(d.text.match(/```(?:js|javascript)\s*([\s\S]*?)```/)||[])[1],js=(d.text.match(/```json\s*([\s\S]*?)```/)||[])[1];
-      const shown=d.text.replace(/```[\s\S]*?```/g,'').replace(/\n{3,}/g,'\n\n').trim();
+      const code=((d.text.match(/```(?:javascript|js)\b[ \t]*\r?\n?([\s\S]*?)(?:```|$)/)||[])[1]||'').trim()||undefined,js=((d.text.match(/```json\b[ \t]*\r?\n?([\s\S]*?)(?:```|$)/)||[])[1]||'').trim()||undefined;
+      const shown=d.text.replace(/```[\s\S]*?(?:```|$)/g,'').replace(/\n{3,}/g,'\n\n').trim();
       let res=null;
       if(code){const st=bubble('s',tries?'Optimiere Modell…':'Baue Modell…');res=await runModel(code).then(p=>({p}),e=>({e}));st.remove();
         if(stopped)break;
