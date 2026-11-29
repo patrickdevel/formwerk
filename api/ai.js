@@ -17,16 +17,41 @@ async function post(url, headers, body, ms = 55000) {
 async function pro(messages, thinking) {
   const keys = [process.env.OPENROUTER_API_KEY, process.env.OPENROUTER_API_KEY_2, process.env.OPENROUTER_API_KEY_3].filter(Boolean);
   if (!keys.length) return { status: 500, error: 'OPENROUTER_API_KEY fehlt in Vercel' };
-  const body = { model: process.env.OPENROUTER_MODEL || 'openrouter/free', messages, max_tokens: 4096 };
-  if (thinking) body.reasoning = { effort: 'medium' };
+
+  // Fallback-Kette kostenloser Modelle, die Bilder & Reasoning unterstützen
+  const models = process.env.OPENROUTER_MODEL
+    ? [process.env.OPENROUTER_MODEL]
+    : ['openrouter/free'];
+
+  const body = {
+    models,
+    messages,
+    max_tokens: 4096,
+  };
+  if (thinking) body.reasoning = { effort: 'low' }; // 'low' verhindert, dass Reasoning alle 4096 Tokens auffrisst
+
   let last = { status: 502, error: 'OpenRouter nicht erreichbar' };
   for (let i = 0; i < keys.length; i++) {
     try {
       const r = await post('https://openrouter.ai',
         { Authorization: 'Bearer ' + keys[i], 'Content-Type': 'application/json' }, body);
+
       const m = r.d?.choices?.[0]?.message;
-      if (r.ok && m?.content) return { text: m.content, reasoning: m.reasoning || m.reasoning_content || '' };
-      last = { status: r.status || 502, error: (r.d?.error?.message || 'Leere Antwort') + ` (Key ${i + 1})` };
+      const thought = m?.reasoning || m?.reasoning_content || '';
+      const content = m?.content?.trim();
+
+      if (r.ok && content) {
+        return { text: content, reasoning: thought };
+      }
+      // Falls das Modell nur gedacht hat, aber keine finale Antwort mehr in max_tokens passte:
+      if (r.ok && thought) {
+        return { text: thought, reasoning: '' };
+      }
+
+      last = {
+        status: r.status || 502,
+        error: (r.d?.error?.message || `Leere Antwort (finish: ${r.d?.choices?.[0]?.finish_reason || 'unbekannt'})`) + ` (Key ${i + 1})`
+      };
     } catch (e) {
       last = { status: 502, error: `Key ${i + 1}: ${e.name === 'AbortError' ? 'Zeitüberschreitung' : e.message}` };
     }
