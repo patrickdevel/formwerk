@@ -385,6 +385,7 @@ Boolesch: union(a,b,...), subtract(a,b,...), intersect(a,b,...). Transform: tran
 Helfer: rbox([x,y,z],radius,center) abgerundeter Quader, ball(radius,center) glatte Kugel, tube(außenR,innenR,höhe,center) Rohr, sym(g) spiegelt an x=0 und vereint, ground(g) setzt Unterseite auf z=0, gear(zähne,außenR,innenR,höhe) Zahnrad.
 Rückgabe mit \`return\`: ein Körper, ein Array oder [{name:'Teil',geom:g}]. Jeder Rückgabewert wird ein eigenes Objekt (eigene Farbe, einzeln verschiebbar).
 QUALITÄT (sehr wichtig): 1) Plane Einzelteile, Proportionen und Maße zuerst. 2) Baue organisch: runde Kanten (rbox), hull() zwischen Kugeln/Zylindern für Gliedmaßen und weiche Formen, Drehkörper für Gefäße/Türme/Köpfe, extrudeLinear mit twistAngle für Verwindungen, Schleifen für Muster. 3) Füge Details hinzu: Fasen, Nuten, Löcher, Nieten, Schrauben, Lüftungsschlitze, Gelenke, Griffe, Augen, Zähne, Panel-Linien. 4) Glatte Rundungen: sphere/cylinder mit segments 48-64; geodesicSphere nur für bewusst facettierte Formen. 5) Symmetrie mit sym(). 6) Teile mit eigener Farbe getrennt zurückgeben und passende Farben wählen, tragende Teile verschmelzen (union). 7) Druckbar: Wandstärke >= 1.2 mm, keine schwebenden Teile (leicht überlappen), ebene Unterseite. Schreibe so viel Code wie nötig (bei anspruchsvollen Wünschen gern 60-150 Zeilen mit Hilfsfunktionen). Zeitlimit 30 s: unions gebündelt aufrufen, keine riesigen Schleifen.
+ROBUSTHEIT (der Code muss gleich beim ersten Mal laufen): Deklariere jede Variable mit const oder let VOR ihrer ersten Verwendung und nutze sie nie in der eigenen Initialisierung. Rundungsradien (rbox, roundedCuboid, roundedCylinder) höchstens 40 % der kleinsten Kante. Alle Maße > 0. Nutze nur die oben genannten Funktionen. Baue komplexe Modelle aus kleinen Hilfsfunktionen und gib am Ende mit return zurück.
 Beispiel:
 \`\`\`js
 // replace
@@ -409,8 +410,14 @@ function apply(j){const before=ser();
   (Array.isArray(j.objects)?j.objects:[]).forEach(add);select(null);commit();return before}
 const WSRC=`importScripts('https://cdn.jsdelivr.net/npm/@jscad/modeling@2.12.0/dist/jscad-modeling.min.js');
 const J=self.jscadModeling;
-const sc=Object.assign({},J.primitives,J.booleans,J.transforms,J.extrusions,J.hulls,J.expansions,{primitives:J.primitives,booleans:J.booleans,transforms:J.transforms,extrusions:J.extrusions,hulls:J.hulls,expansions:J.expansions,colors:J.colors,geometries:J.geometries,maths:J.maths,require:function(){return J},deg:function(d){return d*Math.PI/180},
- rbox:function(s,r,c){return J.primitives.roundedCuboid({size:s,roundRadius:Math.max(.01,Math.min(r,Math.min.apply(null,s)/2-.02)),segments:24,center:c||[0,0,0]})},
+var PR=Object.assign({},J.primitives);
+function cl(o,m){o=Object.assign({},o);m=Math.max(m*.9,.001);if(o.roundRadius==null||!(o.roundRadius<=m))o.roundRadius=m;return o}
+PR.roundedCuboid=function(o){o=o||{};var z=o.size||[2,2,2];return J.primitives.roundedCuboid(cl(o,Math.min(z[0],z[1],z[2])/2))};
+PR.roundedCylinder=function(o){o=o||{};var h=o.height==null?2:o.height,r=o.radius==null?1:o.radius;return J.primitives.roundedCylinder(cl(o,Math.min(h/2,r)))};
+PR.roundedRectangle=function(o){o=o||{};var z=o.size||[2,2];return J.primitives.roundedRectangle(cl(o,Math.min(z[0],z[1])/2))};
+var JJ=Object.assign({},J,{primitives:PR});
+const sc=Object.assign({},PR,J.booleans,J.transforms,J.extrusions,J.hulls,J.expansions,{primitives:PR,booleans:J.booleans,transforms:J.transforms,extrusions:J.extrusions,hulls:J.hulls,expansions:J.expansions,colors:J.colors,geometries:J.geometries,maths:J.maths,require:function(){return JJ},deg:function(d){return d*Math.PI/180},
+ rbox:function(s,r,c){return PR.roundedCuboid({size:s,roundRadius:r,segments:24,center:c||[0,0,0]})},
  ball:function(r,c){return J.primitives.sphere({radius:r,segments:48,center:c||[0,0,0]})},
  tube:function(ro,ri,h,c){return J.booleans.subtract(J.primitives.cylinder({radius:ro,height:h,segments:64,center:c||[0,0,0]}),J.primitives.cylinder({radius:ri,height:h+2,segments:64,center:c||[0,0,0]}))},
  sym:function(g){return J.booleans.union(g,J.transforms.mirror({normal:[1,0,0]},g))},
@@ -429,7 +436,9 @@ function nrm(pos){const n=pos.length/9,fn=new Float32Array(n*3),map=new Map();
   const l=Math.hypot(x,y,z)||1;out[o]=x/l;out[o+1]=y/l;out[o+2]=z/l}
  return out}
 onmessage=function(e){try{
- const out=[];flat(new Function(...Object.keys(sc),'"use strict";return (function(){'+String(e.data.code).replace(/[\\u201c\\u201d]/g,'"').replace(/[\\u2018\\u2019]/g,"'").replace(/[\\u00a0\\u200b\\ufeff]/g,' ')+'\\n})()')(...Object.values(sc)),out);
+ const out=[];var RUN=function(CODE){return new Function(...Object.keys(sc),'"use strict";return (function(){'+String(CODE).replace(/[\\u201c\\u201d]/g,'"').replace(/[\\u2018\\u2019]/g,"'").replace(/[\\u00a0\\u200b\\ufeff]/g,' ')+'\\n})()')(...Object.values(sc))};
+ var V;try{V=RUN(e.data.code)}catch(err){if(/before initialization/.test(String(err&&err.message))){try{V=RUN(String(e.data.code).replace(/\\bconst\\b|\\blet\\b/g,'var'))}catch(e2){throw err}}else throw err}
+ flat(V,out);
  if(!out.length)throw new Error('Der Code hat nichts zurückgegeben (return fehlt?)');
  const parts=[],tr=[];
  out.forEach(function(o,i){const g=o.geom;if(!J.geometries.geom3.isA(g))throw new Error('Rückgabe '+(i+1)+' ist kein 3D-Körper (2D erst mit extrudeLinear oder extrudeRotate in 3D umwandeln)');
@@ -512,6 +521,11 @@ function cmd(text){const m=text.match(/^\/setlimit\s+(\S+)\s*$/i);if(!m)return f
   else if(a==='normal'){try{localStorage.removeItem(KO);localStorage.removeItem(K)}catch{}bubble('s','Limit wieder normal.');ui()}
   else bubble('s','Unbekannt. Nutze /setlimit reset, reached oder normal.');
   return true}
+function fixMsg(m){let h='';
+  if(/roundRadius/i.test(m))h=' Hinweis: roundRadius muss deutlich kleiner als die halbe kleinste Kante sein. Nutze rbox([x,y,z],radius) mit kleinem Radius.';
+  else if(/before initialization/i.test(m)){const v=(m.match(/'([^']+)'/)||[])[1];h=' Hinweis: Deklariere jede Variable'+(v?' ('+v+')':'')+' VOR ihrer ersten Verwendung und nutze sie nie in ihrer eigenen Initialisierung.'}
+  else if(/not defined/i.test(m))h=' Hinweis: Es gibt nur die im Prompt genannten Funktionen. Eigene Hilfsfunktionen musst du selbst definieren.';
+  return 'Fehler beim Ausführen des Codes: '+m+'.'+h+' Korrigiere den Code und gib ihn komplett erneut aus. Antworte kurz: 1-2 Sätze und der Code.'}
 async function send(){
   const text=$('#q').value.trim();if(text.startsWith('/')&&cmd(text))return;if(busy||(!text&&!img))return;
   const pro=mode==='pro';
@@ -528,15 +542,15 @@ async function send(){
       if(pro&&!counted){hit();counted=true}
       const code=(d.text.match(/```(?:js|javascript)\s*([\s\S]*?)```/)||[])[1],js=(d.text.match(/```json\s*([\s\S]*?)```/)||[])[1];
       const shown=d.text.replace(/```[\s\S]*?```/g,'').replace(/\n{3,}/g,'\n\n').trim();
-      const job=code?runModel(code).then(p=>({p}),e=>({e})):null;
+      let res=null;
+      if(code){const st=bubble('s',tries?'Optimiere Modell…':'Baue Modell…');res=await runModel(code).then(p=>({p}),e=>({e}));st.remove();
+        if(stopped)break;
+        if(res.e&&tries++<3){msgs.push({role:'assistant',content:d.text},{role:'user',content:fixMsg(res.e.message)});continue}}
       const a=bubble('a','');await typeInto(a,shown||'Okay.');
       if(stopped)break;
       if(d.reasoning){const dt=document.createElement('details');dt.innerHTML='<summary>Gedanken</summary>';const q=document.createElement('div');q.textContent=d.reasoning;dt.appendChild(q);a.appendChild(dt)}
-      let res=null;if(job){const st=bubble('s','Baue Modell…');res=await job;st.remove()}
-      if(stopped)break;
       if(res&&res.e){
-        if(tries++<2){bubble('s','Fehler im Code: '+res.e.message+' – die KI korrigiert…');msgs.push({role:'assistant',content:d.text},{role:'user',content:'Fehler beim Ausführen des Codes: '+res.e.message+'. Korrigiere den Code und gib ihn komplett erneut aus.'});continue}
-        bubble('s','Modell konnte nicht gebaut werden: '+res.e.message)
+        bubble('s','Das Modell konnte leider nicht gebaut werden. Versuche es mit einer einfacheren Beschreibung.')
       }else{
         if(js){try{apply(JSON.parse(js));changed=true}catch{bubble('s','JSON-Änderung konnte nicht angewendet werden.')}}
         if(res){const art=makeArt(res.p,code);artCard(art);adopt(art)}
