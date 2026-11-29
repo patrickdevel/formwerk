@@ -27,7 +27,6 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .tabs button.on{color:var(--t);border-color:var(--a)}
 .pane{display:none;flex:1;min-height:0;overflow:auto;padding:12px}
 .pane.on{display:block}
-#ai.on{display:flex;flex-direction:column;gap:8px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .chip{background:var(--s2);border:1px solid var(--b);color:var(--t);border-radius:99px;padding:3px 10px;font:inherit;font-size:13px;cursor:pointer}
 .chip.on{border-color:var(--a);color:var(--a)}
@@ -47,18 +46,44 @@ input[type=color]{width:100%;height:38px;border:1px solid var(--b);border-radius
 .msg.a{align-self:flex-start;border:1px solid var(--b)}
 .msg.s{align-self:center;color:var(--m);font-size:12px}
 details{margin-top:6px;color:var(--m);font-size:12px}
-#ai{position:relative}
+#toolsw{position:relative;border-bottom:1px solid var(--b)}
+#tools{border-bottom:0;padding-right:104px}
+.tright{position:absolute;right:0;top:0;bottom:0;display:flex;align-items:center;gap:6px;padding:0 10px 0 44px;background:linear-gradient(to right,rgba(38,38,36,0),var(--bg) 38px)}
+.tb{width:34px;height:34px;border-radius:10px;border:1px solid var(--b);background:var(--s2);color:var(--t);display:grid;place-items:center;cursor:pointer;padding:0}
+.tb.ai{color:var(--a)}.tb.on{border-color:var(--a);color:var(--a)}
+#bar{opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .25s ease,transform .25s ease,visibility 0s .25s}
+#bar.show{opacity:1;visibility:visible;transform:none;transition-delay:0s}
+#aipage{position:fixed;inset:0;z-index:15;background:var(--bg);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom);clip-path:inset(0 0 0 100%);transform:translateX(48px);visibility:hidden;transition:clip-path .4s cubic-bezier(.2,.8,.2,1),transform .4s cubic-bezier(.2,.8,.2,1),visibility 0s .4s}
+#aipage.open{clip-path:inset(0);transform:none;visibility:visible;transition-delay:0s}
+@media(prefers-reduced-motion:reduce){#aipage,#bar{transition:none}}
+.ah{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--b);font-weight:500}
+.ah button{width:36px;height:36px;border:0;background:none;color:var(--t);border-radius:10px;display:grid;place-items:center;cursor:pointer;padding:0}
+.ah button:hover{background:var(--s2)}
+#ai{position:relative;display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;width:100%;max-width:780px;margin:0 auto;padding:12px}
+#greet{display:none;align-items:center;justify-content:center;gap:12px;margin-bottom:10px;font:400 34px/1.15 Georgia,"Times New Roman",serif}
+#ai.empty{justify-content:center}
+#ai.empty #greet{display:flex}
+#ai.empty #log{display:none}
+#ai.empty .dock{margin-top:0}
+#toast{z-index:30}
 .comp{display:flex;gap:6px;align-items:flex-end;background:var(--s);border:1px solid var(--b);border-radius:14px;padding:3px}
 .comp textarea{resize:none;border:0;background:none;padding:6px 4px;min-height:32px;height:32px;max-height:140px;outline:0;line-height:1.35}
 .ib{width:32px;height:32px;flex:none;border:0;background:none;color:var(--m);border-radius:10px;display:grid;place-items:center;cursor:pointer}
 .ib:hover:not(:disabled){color:var(--t)}.ib:disabled{opacity:.35;cursor:default}
 .sendb{width:32px;height:32px;flex:none;border:0;border-radius:10px;background:var(--a);display:grid;place-items:center;cursor:pointer}
 .sendb:disabled{opacity:.45;cursor:default}
-.foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 4px}
+.foot{position:relative;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:0 4px}
 .mchip{background:none;border:0;color:var(--t);font:inherit;font-size:13px;padding:5px 8px;border-radius:8px;cursor:pointer;white-space:nowrap}
 .mchip:hover{background:var(--s2)}.mchip span{color:var(--m)}
 .dock{position:relative;z-index:2;margin-top:-36px;display:flex;flex-direction:column}
 .dock>*{position:relative}
+.dock>#sdown{position:absolute;left:50%;bottom:calc(100% + 6px);transform:translate(-50%,8px);width:36px;height:36px;padding:0;border-radius:50%;background:var(--s2);border:1px solid var(--b);color:var(--t);display:grid;place-items:center;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease;z-index:3}
+.dock>#sdown.show{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){.dock>#sdown{transition:none}}
+*{-webkit-tap-highlight-color:transparent}
+textarea,input{outline:none}
+input:focus,textarea:focus{border-color:var(--g1)}
+.comp:focus-within{border-color:var(--g1)}
 .comp{z-index:2}
 #log{padding-bottom:30px;-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 34px),transparent)}
 .comp{flex-wrap:wrap}
@@ -75,7 +100,7 @@ details{margin-top:6px;color:var(--m);font-size:12px}
 .limw.show .lim{transform:none;opacity:1}
 .lim .btn{padding:4px 10px;font-size:12.5px;border-radius:8px}
 @media(prefers-reduced-motion:reduce){.limw,.lim{transition:none}}
-.mm{position:absolute;right:12px;width:min(236px,calc(100% - 24px));bottom:40px;background:var(--s);border:1px solid var(--b);border-radius:14px;padding:2px 12px;font-size:13px;box-shadow:0 12px 32px rgba(0,0,0,.5);z-index:6}
+.mm{position:absolute;right:4px;width:min(236px,calc(100% - 8px));bottom:calc(100% + 6px);background:var(--s);border:1px solid var(--b);border-radius:14px;padding:2px 12px;font-size:13px;box-shadow:0 12px 32px rgba(0,0,0,.5);z-index:6}
 .mm[hidden]{display:none}
 .mm small{display:block;color:var(--m);font-size:11.5px;line-height:1.3;margin-top:1px;font-weight:400}
 .mi,.mrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:7px 0;background:none;border:0;border-bottom:1px solid var(--b);color:var(--t);font:inherit;text-align:left}
@@ -138,7 +163,8 @@ details{margin-top:6px;color:var(--m);font-size:12px}
     <button class="btn" id="exOBJ">OBJ</button>
   </div>
 </header>
-<div id="tools"></div>
+<div id="toolsw"><div id="tools"></div>
+  <div class="tright"><button class="tb" id="tbtn" aria-label="Werkzeug" title="Werkzeug"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></svg></button><button class="tb ai" id="aibtn" aria-label="KI-Assistent" title="KI-Assistent"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4l1.8 4.9L17 10.7l-5.2 1.8L10 17.5l-1.8-5L3 10.7l5.2-1.8z"/><path d="M18 3v4M16 5h4M18.5 15v3.5M16.8 16.8h3.4"/></svg></button></div></div>
 <main>
   <div id="view"><div id="bar">
 <button class="btn sm on" data-act="translate">Bewegen</button><button class="btn sm" data-act="scale">Größe</button><button class="btn sm" data-act="rotate">Drehen</button>
@@ -147,7 +173,6 @@ details{margin-top:6px;color:var(--m);font-size:12px}
 <button class="btn sm" data-act="dup">Duplizieren</button><button class="btn sm" data-act="drop">Auf Boden</button><button class="btn sm" data-act="del">Löschen</button>
 </div><div id="dim" class="small"></div></div>
   <section id="panel">
-    <div class="tabs"><button class="on" data-t="obj">Objekt</button><button data-t="ai">KI</button></div>
     <div class="pane on" id="obj">
       <div class="chips" id="list"></div>
       <div id="form" hidden>
@@ -157,25 +182,6 @@ details{margin-top:6px;color:var(--m);font-size:12px}
         <div class="acts"><button class="btn" id="dup">Duplizieren</button><button class="btn" id="del">Löschen</button></div>
       </div>
       <p class="small" id="empty">Füge oben eine Form hinzu oder lass die KI ein Modell bauen. Maße in mm.</p>
-    </div>
-    <div class="pane" id="ai">
-      <div id="log"></div>
-      <div class="dock">
-      <div class="limw" id="limw"><div class="limc"><div class="lim"><span id="limt"></span><button class="btn" id="tostd">Zu Standard wechseln</button></div></div></div>
-      <div class="comp">
-        <div class="thumb" id="thumb" hidden><img alt="Angehängtes Bild"><button id="thumbx" aria-label="Bild entfernen">×</button></div>
-        <button class="ib" id="att" aria-label="Bild anhängen" title="Bild anhängen"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg></button>
-        <input type="file" id="file" accept="image/*" hidden>
-        <textarea id="q" rows="1" placeholder="Was soll modelliert werden?"></textarea>
-        <button class="sendb" id="send" aria-label="Senden"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
-      </div>
-      </div>
-      <div class="foot"><span class="small">KI kann Fehler machen. Bitte Maße und Druckbarkeit prüfen.</span><button class="mchip" id="mchip"></button></div>
-      <div class="mm" id="mm" hidden>
-        <button class="mi" data-m="std"><span><b>Standard</b><small>Schnell und kostenlos, für einfache Modelle. Nur Text.</small></span><i class="ck"></i></button>
-        <button class="mi" data-m="pro"><span><b>Pro</b><small>Stärkeres Modell für komplexe Formen. Versteht auch Bilder.</small></span><i class="ck"></i></button>
-        <div class="mrow"><span><b>Denken</b><small>Überlegt länger, bevor es baut.</small></span><button class="sw" id="sw" role="switch" aria-checked="false" aria-label="Denken"></button></div>
-      </div>
     </div>
   </section>
 </main>
@@ -195,6 +201,28 @@ details{margin-top:6px;color:var(--m);font-size:12px}
     <div class="dl"><div class="dlm" id="dlm" hidden><button data-f="stl">STL <small>binär</small></button><button data-f="obj">OBJ</button><button data-f="ply">PLY</button></div>
     <button class="dlb" id="adl" aria-label="Herunterladen" title="Herunterladen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg></button></div></div>
 </div></div>
+<div id="aipage" aria-hidden="true"><div class="ah"><button id="aback" aria-label="Zurück"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span>KI-Assistent</span></div>
+    <div id="ai" class="empty">
+      <div id="greet"><svg viewBox="0 0 48 48" width="34" height="34" fill="none" stroke="#d97757" stroke-width="3.4" stroke-linecap="round" id="ast"></svg><span id="gt"></span></div>
+      <div id="log"></div>
+      <div class="dock">
+      <button id="sdown" aria-label="Nach unten scrollen"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>
+      <div class="limw" id="limw"><div class="limc"><div class="lim"><span id="limt"></span><button class="btn" id="tostd">Zu Standard wechseln</button></div></div></div>
+      <div class="comp">
+        <div class="thumb" id="thumb" hidden><img alt="Angehängtes Bild"><button id="thumbx" aria-label="Bild entfernen">×</button></div>
+        <button class="ib" id="att" aria-label="Bild anhängen" title="Bild anhängen"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="1.8"/><path d="M4 18l5-5 4 4 3-3 4 4"/></svg></button>
+        <input type="file" id="file" accept="image/*" hidden>
+        <textarea id="q" rows="1" spellcheck="true" placeholder="Was soll modelliert werden?"></textarea>
+        <button class="sendb" id="send" aria-label="Senden"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      </div>
+      </div>
+      <div class="foot"><span class="small">KI kann Fehler machen. Bitte Maße und Druckbarkeit prüfen.</span><button class="mchip" id="mchip"></button>      <div class="mm" id="mm" hidden>
+        <button class="mi" data-m="std"><span><b>Standard</b><small>Schnell und kostenlos, für einfache Modelle. Nur Text.</small></span><i class="ck"></i></button>
+        <button class="mi" data-m="pro"><span><b>Pro</b><small>Stärkeres Modell für komplexe Formen. Versteht auch Bilder.</small></span><i class="ck"></i></button>
+        <div class="mrow"><span><b>Denken</b><small>Überlegt länger, bevor es baut.</small></span><button class="sw" id="sw" role="switch" aria-checked="false" aria-label="Denken"></button></div>
+      </div></div>
+    </div>
+</div>
 <div id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
@@ -296,8 +324,6 @@ $('#exSTL').onclick=()=>{const t=tris();t.length?save(stl(t),'modell.stl'):toast
 $('#exOBJ').onclick=()=>{const t=tris();t.length?save(obj(t),'modell.obj'):toast('Nichts zum Exportieren')};
 
 /* ---------- Tabs ---------- */
-function tab(t){document.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('.pane').forEach(p=>p.classList.toggle('on',p.id===t))}
-document.querySelector('.tabs').onclick=e=>e.target.dataset.t&&tab(e.target.dataset.t);
 
 /* ---------- KI ---------- */
 const LIM=5,WIN=12*3600e3,K='fw_pro_uses';
@@ -308,9 +334,20 @@ const unlimited=()=>{try{return localStorage.getItem(KO)==='1'}catch{return fals
 const left=()=>unlimited()?Infinity:LIM-uses().length;
 const hit=()=>{if(unlimited())return;try{localStorage.setItem(K,JSON.stringify([...uses(),Date.now()]))}catch{}};
 let think=false;
+const AP=$('#aipage');
+function openAI(){if(AP.classList.contains('open'))return;AP.classList.add('open');AP.setAttribute('aria-hidden','false');try{history.pushState({ai:1},'')}catch{}}
+function closeAI(){if(!AP.classList.contains('open'))return;AP.classList.remove('open');AP.setAttribute('aria-hidden','true');$('#mm').hidden=true;try{if(history.state&&history.state.ai)history.back()}catch{}}
+$('#aibtn').onclick=openAI;$('#aback').onclick=closeAI;
+addEventListener('popstate',()=>{if(AP.classList.contains('open')){AP.classList.remove('open');AP.setAttribute('aria-hidden','true');$('#mm').hidden=true}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&AP.classList.contains('open')&&$('#art').hidden)closeAI()});
+$('#tbtn').onclick=()=>{const on=$('#bar').classList.toggle('show');$('#tbtn').classList.toggle('on',on)};
+$('#ast').innerHTML=Array.from({length:8},(_,i)=>{const a=i*Math.PI/4;return`<line x1="${24+7*Math.cos(a)}" y1="${24+7*Math.sin(a)}" x2="${24+20*Math.cos(a)}" y2="${24+20*Math.sin(a)}"/>`}).join('');
+function greet(){const h=new Date().getHours();$('#gt').textContent=h<5?'Gute Nacht':h<11?'Guten Morgen':h<18?'Guten Tag':'Guten Abend'}
+function emptyUI(){$('#ai').classList.toggle('empty',!$('#log').children.length)}
+greet();
 function limitUI(){const out=mode==='pro'&&left()<=0;$('#limw').classList.toggle('show',out);
   if(out){const t=Math.min(...uses())+WIN;$('#limt').textContent='Du hast bis '+new Date(t).toLocaleTimeString('de',{hour:'2-digit',minute:'2-digit'})+' Uhr keine Pro-Nachrichten mehr'}}
-function ui(){const p=mode==='pro';
+function ui(){emptyUI();const p=mode==='pro';
   document.querySelectorAll('#mm .mi').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));
   $('#sw').setAttribute('aria-checked',think);
   $('#mchip').innerHTML=(p?'Pro':'Standard')+(think?' <span>· Denken</span>':'');
@@ -349,7 +386,12 @@ EINFACHE ÄNDERUNGEN an vorhandenen Editor-Objekten (verschieben, löschen, umf�
 Um ein Modell zu ändern, gib den kompletten Code neu aus. Wenn ein Bild mitgeschickt wird, modelliere es möglichst genau nach (Proportionen, Details).`;
 const THINK=["Mal sehen…","Nachdenken…","Überlege…","Sortiere Gedanken…","Grüble…","Spinne Ideen…","Sammle Ideen…","Skizziere im Kopf…","Suche die richtigen Formen…","Rechne in Millimetern…","Rühre im Gedankentopf…"];
 function startThink(el){let last=0;el.textContent=THINK[0];const id=setInterval(()=>{el.classList.add('out');setTimeout(()=>{let n;do{n=Math.floor(Math.random()*THINK.length)}while(n===last);last=n;el.textContent=THINK[n];el.classList.remove('out')},250)},2400);return()=>clearInterval(id)}
-function bubble(c,t){const d=document.createElement('div');d.className='msg '+c;d.textContent=t;$('#log').appendChild(d);$('#log').scrollTop=1e9;return d}
+let stuck=true;
+function updDown(){$('#sdown').classList.toggle('show',!stuck)}
+function sb(force){const l=$('#log');if(force)stuck=true;if(stuck)l.scrollTop=1e9;updDown()}
+$('#log').addEventListener('scroll',()=>{const l=$('#log');stuck=l.scrollHeight-l.scrollTop-l.clientHeight<40;updDown()});
+$('#sdown').onclick=()=>{$('#log').scrollTo({top:$('#log').scrollHeight,behavior:'smooth'})};
+function bubble(c,t){const d=document.createElement('div');d.className='msg '+c;d.textContent=t;$('#log').appendChild(d);emptyUI();sb();return d}
 function apply(j){const before=ser();
   if(j.replace)load([]);
   if(Array.isArray(j.remove))j.remove.forEach(n=>{const m=group.children.find(x=>x.userData.name===n);if(m)group.remove(m)});
@@ -402,12 +444,12 @@ function ctx(){const l=ser(),codes=[...new Set(l.filter(o=>o.gid).map(o=>CODES[o
   return JSON.stringify(l.map(({gid,...o})=>({...o,type:gid?'modell (aus Code, pos/size = Bounding-Box)':o.type})))+(codes.length?'\nCode der vorhandenen Modelle:\n'+codes.join('\n---\n').slice(0,9000):'')}
 async function ask(pro,think,messages){const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:pro?'pro':'std',thinking:think,messages})});
   const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||'Fehler '+r.status);return d}
-function thinkBubble(){const el=document.createElement('div');el.className='msg a thinking';el.innerHTML='<span class="pulse"></span><span class="think"></span>';$('#log').appendChild(el);$('#log').scrollTop=1e9;const st=startThink(el.querySelector('.think'));return{stop(){st();el.remove()}}}
+function thinkBubble(){const el=document.createElement('div');el.className='msg a thinking';el.innerHTML='<span class="pulse"></span><span class="think"></span>';$('#log').appendChild(el);sb();const st=startThink(el.querySelector('.think'));return{stop(){st();el.remove()}}}
 function typeInto(el,text){return new Promise(res=>{
   const tn=document.createTextNode(''),cur=document.createElement('span');cur.className='cur';el.append(tn,cur);
   let i=0,id;const step=Math.max(1,Math.ceil(text.length/500));
-  const fin=()=>{clearInterval(id);tn.data=text;el.onclick=null;cur.classList.add('gone');setTimeout(()=>cur.remove(),500);$('#log').scrollTop=1e9;res()};
-  id=setInterval(()=>{i+=step;tn.data=text.slice(0,i);$('#log').scrollTop=1e9;if(i>=text.length)fin()},20);el.onclick=fin})}
+  const fin=()=>{clearInterval(id);tn.data=text;el.onclick=null;cur.classList.add('gone');setTimeout(()=>cur.remove(),500);sb();res()};
+  id=setInterval(()=>{i+=step;tn.data=text.slice(0,i);sb();if(i>=text.length)fin()},20);el.onclick=fin})}
 function partGeo(p,copy){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(copy?p.pos.slice():p.pos,3));
   if(p.nor)g.setAttribute('normal',new THREE.BufferAttribute(copy?p.nor.slice():p.nor,3));else g.computeVertexNormals();return g}
 const ARTS=[];let lastArt=null,av=null,curArt=null;
@@ -425,7 +467,7 @@ function thumb(a){const r=new THREE.WebGLRenderer({antialias:true,preserveDrawin
 function artCard(a){const c=document.createElement('button');c.className='card';c.innerHTML='<img alt=""><span><b></b><small></small></span>';
   c.querySelector('img').src=thumb(a);c.querySelector('b').textContent=a.title;
   c.querySelector('small').textContent='Modell-Artefakt · '+a.parts.length+(a.parts.length>1?' Teile · ':' Teil · ')+a.size.map(v=>Math.round(v)).join('×')+' mm';
-  c.onclick=()=>openArt(a);$('#log').appendChild(c);$('#log').scrollTop=1e9}
+  c.onclick=()=>openArt(a);$('#log').appendChild(c);sb()}
 function openArt(a){closeArt();curArt=a;$('#atitle').textContent=a.title;
   $('#ainfo').textContent=a.parts.length+(a.parts.length>1?' Teile · ':' Teil · ')+a.size.map(v=>v.toFixed(1)).join(' × ')+' mm · '+a.tris.toLocaleString('de')+' Dreiecke · '+(a.replace?'ersetzt die Szene':'wird zur Szene hinzugefügt');
   $('#acode').textContent=a.code;$('#acode').hidden=true;$('#art').hidden=false;
@@ -438,7 +480,7 @@ function closeArt(){if(av){av.stop();av=null}$('#art').hidden=true;$('#dlm').hid
 addEventListener('resize',()=>av&&av.rs());
 $('#ax').onclick=$('#artb').onclick=closeArt;
 $('#acd').onclick=()=>{$('#acode').hidden=!$('#acode').hidden;av&&av.rs()};
-function adopt(a){if(a.replace)load([]);addParts(a.parts,a.code);select(null);commit();toast('Im Editor eingefügt',undo)}
+function adopt(a){if(a.replace)load([]);addParts(a.parts,a.code);select(null);commit()}
 const aTris=a=>{const o=[];a.parts.forEach(p=>{for(let i=0;i<p.pos.length;i+=9){const t=[];for(let v=0;v<3;v++){const k=i+v*3;t.push([p.pos[k],-p.pos[k+2],p.pos[k+1]])}o.push(t)}});return o};
 const aName=()=>(curArt.title.replace(/[^\wäöüÄÖÜß-]+/g,'_')||'modell');
 function ply(t){let s='ply\nformat ascii 1.0\ncomment Formwerk\nelement vertex '+t.length*3+'\nproperty float x\nproperty float y\nproperty float z\nelement face '+t.length+'\nproperty list uchar int vertex_indices\nend_header\n';
@@ -464,7 +506,7 @@ async function send(){
   const pro=mode==='pro';
   if(pro&&left()<=0)return limitUI();
   const content=pro&&img?[{type:'text',text:text||'Modelliere das Bild nach.'},{type:'image_url',image_url:{url:img}}]:text;
-  const ub=bubble('u',text);if(img&&pro){const im=new Image();im.className='up';im.src=img;ub.prepend(im)}$('#q').value='';grow();setImg(null);
+  const ub=bubble('u',text);if(img&&pro){const im=new Image();im.className='up';im.src=img;ub.prepend(im)}sb(true);$('#q').value='';grow();setImg(null);
   $('#send').disabled=true;
   const before=ser();let msgs=[...hist.slice(-6),{role:'user',content}],tries=0,counted=false,changed=false;
   try{
