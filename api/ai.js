@@ -1,6 +1,8 @@
 // Vercel Serverless Function: /api/ai
 // Env-Variablen in Vercel: OPENROUTER_API_KEY, OPENROUTER_API_KEY_2, OPENROUTER_API_KEY_3 (Fallbacks),
 // optional OPENROUTER_MODEL, STANDARD_MODEL
+const DEFAULT_MODEL = 'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free'; // Bilder + Reasoning, kostenlos
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function post(url, headers, body, ms = 55000) {
@@ -17,16 +19,26 @@ async function post(url, headers, body, ms = 55000) {
 async function pro(messages, thinking) {
   const keys = [process.env.OPENROUTER_API_KEY, process.env.OPENROUTER_API_KEY_2, process.env.OPENROUTER_API_KEY_3].filter(Boolean);
   if (!keys.length) return { status: 500, error: 'OPENROUTER_API_KEY fehlt in Vercel' };
-  const body = { model: process.env.OPENROUTER_MODEL || 'google/gemini-2.5-flash', messages, max_tokens: 8000 };
+
+  const body = {
+    model: process.env.OPENROUTER_MODEL || DEFAULT_MODEL,
+    messages,
+    max_tokens: 8000,
+  };
   if (thinking) body.reasoning = { effort: 'medium' };
+
   let last = { status: 502, error: 'OpenRouter nicht erreichbar' };
   for (let i = 0; i < keys.length; i++) {
     try {
-      const r = await post('https://openrouter.ai/api/v1/chat/completions',
-        { Authorization: 'Bearer ' + keys[i], 'Content-Type': 'application/json' }, body);
+      const r = await post(
+        'https://openrouter.ai/api/v1/chat/completions',
+        { Authorization: 'Bearer ' + keys[i], 'Content-Type': 'application/json' },
+        body
+      );
       const m = r.d?.choices?.[0]?.message;
       if (r.ok && m?.content) return { text: m.content, reasoning: m.reasoning || '' };
       last = { status: r.status || 502, error: (r.d?.error?.message || 'Leere Antwort') + ` (Key ${i + 1})` };
+      // Tageslimit (429) oder fehlendes Guthaben (402) trifft meist alle Keys desselben Accounts -> trotzdem nächsten Key probieren
     } catch (e) {
       last = { status: 502, error: `Key ${i + 1}: ${e.name === 'AbortError' ? 'Zeitüberschreitung' : e.message}` };
     }
