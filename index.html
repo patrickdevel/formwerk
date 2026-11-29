@@ -68,6 +68,16 @@ details{margin-top:6px;color:var(--m);font-size:12px}
 @keyframes cf{0%,100%{opacity:.08}50%{opacity:.45}}
 .cur.gone{animation:none;opacity:0}
 @media(prefers-reduced-motion:reduce){.cur{animation:none}}
+.card{display:flex;gap:10px;align-items:center;text-align:left;width:min(100%,340px);align-self:flex-start;background:var(--bg);border:1px solid var(--b);border-radius:12px;padding:8px;color:var(--t);font:inherit;cursor:pointer}
+.card img{width:84px;height:56px;border-radius:8px;object-fit:cover;background:var(--view);flex:none}
+.card span{display:flex;flex-direction:column;min-width:0}.card small{color:var(--m)}
+#art{position:fixed;inset:0;z-index:25;display:flex;align-items:flex-end;justify-content:center}
+#art[hidden]{display:none}
+.sheet.big{height:88dvh;display:flex;flex-direction:column;overflow:hidden}
+#avp{flex:1;min-height:180px;border-radius:12px;overflow:hidden;margin:10px 0 6px;background:var(--view)}
+#avp canvas{display:block}
+#acode{max-height:30dvh;overflow:auto;background:var(--bg);border:1px solid var(--b);border-radius:8px;padding:8px;font-size:12px;white-space:pre-wrap;margin:8px 0 0}
+#art .acts{flex-wrap:wrap}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--t);color:var(--bg);padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
 </style>
 </head>
@@ -122,6 +132,13 @@ details{margin-top:6px;color:var(--m);font-size:12px}
   <div class="row"><input type="number" id="cx" min="20" max="1000"><input type="number" id="cy" min="20" max="1000"><input type="number" id="cz" min="20" max="1000"></div>
   <div class="acts"><button class="btn" id="shx">Abbrechen</button><button class="btn pri" id="shok">Übernehmen</button></div>
 </div></div>
+<div id="art" hidden><div class="back" id="artb"></div><div class="sheet big" role="dialog" aria-label="Modell-Artefakt">
+  <div class="grab"></div>
+  <div class="top"><h2 id="atitle" style="margin:0"></h2><button class="btn sm" id="ax">Schließen</button></div>
+  <div id="avp"></div><div class="small" id="ainfo"></div>
+  <pre id="acode" hidden></pre>
+  <div class="acts"><button class="btn pri" id="aok">In Editor übernehmen</button><button class="btn" id="astl">STL</button><button class="btn" id="aobj">OBJ</button><button class="btn" id="acd">Code</button></div>
+</div></div>
 <div id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
@@ -130,7 +147,8 @@ details{margin-top:6px;color:var(--m);font-size:12px}
 <script>
 const $=s=>document.querySelector(s);
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const toast=t=>{const e=$('#toast');e.textContent=t;e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.opacity=0,2200)};
+const toast=(t,fn)=>{const e=$('#toast');e.textContent=t;if(fn){const b=document.createElement('button');b.className='btn sm';b.style.marginLeft='10px';b.textContent='Rückgängig';b.onclick=()=>{fn();e.style.opacity=0;e.style.pointerEvents='none'};e.append(b)}
+  e.style.pointerEvents=fn?'auto':'none';e.style.opacity=1;clearTimeout(toast.t);toast.t=setTimeout(()=>{e.style.opacity=0;e.style.pointerEvents='none'},fn?6000:2200)};
 
 /* ---------- Szene ---------- */
 const scene=new THREE.Scene(),group=new THREE.Group();scene.add(group);
@@ -240,23 +258,26 @@ ui();
 $('#att').onclick=()=>$('#file').click();
 $('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const s=Math.min(1,768/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.8);$('#chip').textContent='Bild angehängt: '+f.name};im.src=URL.createObjectURL(f);e.target.value=''};
 
-const SYS=`Du bist ein erfahrener 3D-Modellierer in einem Browser-Editor (wie Tinkercad, aber mit Code). Du modellierst frei und detailreich, nicht nur mit Grundformen. Einheiten: mm.
-ANTWORTSTIL: Schreibe IMMER zuerst 2-5 kurze Sätze auf Deutsch: was du baust und welche Technik und Maße du nutzt. Danach den Code. Danach optional ein kurzer Tipp (z. B. Druckausrichtung). Nie nur Code.
-MODELLIEREN (bevorzugt): ein \`\`\`js Block mit JSCAD-Code (@jscad/modeling v2). Z zeigt nach oben, Modell auf z>=0 stellen, Mitte des Betts ist (0,0). Erste Zeile: \`// replace\` (ganze Szene ersetzen) oder \`// add\` (zur Szene hinzufügen). Alle Funktionen sind direkt als Variablen verfügbar:
-3D-Primitive: cuboid({size:[x,y,z],center}), roundedCuboid({size,roundRadius,segments}), cylinder({radius,height,center,segments}), roundedCylinder({radius,height,roundRadius}), cylinderElliptic({height,startRadius:[rx,ry],endRadius:[rx,ry]}), sphere({radius,segments}), ellipsoid({radius:[rx,ry,rz]}), geodesicSphere({radius,frequency}), torus({innerRadius(Röhre),outerRadius(Ring),innerSegments,outerSegments}), polyhedron({points,faces}).
+const SYS=`Du bist ein erstklassiger 3D-Modellierer in einem Browser-Editor (wie Tinkercad, aber mit Code). Du modellierst frei, detailreich und professionell, nicht mit nackten Grundformen. Einheiten: mm.
+ANTWORTSTIL: Schreibe IMMER zuerst 2-5 kurze Sätze auf Deutsch: was du baust, Maße und Technik (Plan der Einzelteile). Danach den Code. Danach optional ein kurzer Tipp. Nie nur Code. Dein Code erscheint als Modell-Artefakt, das der Nutzer ansieht und übernimmt.
+CODE (bevorzugt): ein \`\`\`js Block mit JSCAD (@jscad/modeling v2). Z zeigt nach oben, Modell steht auf z>=0, Mitte des Betts ist (0,0). Zeile 1: \`// replace\` (ganze Szene ersetzen) oder \`// add\`. Zeile 2: \`// titel: Kurzer Name\`. Alle Funktionen sind direkt als Variablen verfügbar:
+3D: cuboid({size:[x,y,z],center}), roundedCuboid({size,roundRadius,segments}), cylinder({radius,height,center,segments}), roundedCylinder({radius,height,roundRadius}), cylinderElliptic({height,startRadius:[rx,ry],endRadius:[rx,ry]}), sphere({radius,segments}), ellipsoid({radius:[rx,ry,rz],segments}), geodesicSphere({radius,frequency}), torus({innerRadius(Röhre),outerRadius(Ring),innerSegments,outerSegments}), polyhedron({points,faces}).
 2D: circle, ellipse, rectangle, roundedRectangle, polygon({points:[[x,y],...]}), star({vertices,outerRadius,innerRadius}).
-Aus 2D: extrudeLinear({height,twistAngle,twistSteps},shape), extrudeRotate({segments,angle},shape) (Drehkörper: Profil in XY, x=Radius, y=Höhe, Drehachse Z), extrudeRectangular, hull(a,b,...) (konvexe Hülle, ideal für organische Formen), hullChain, expand({delta,corners:'round'},g), offset.
-Boolesch: union(a,b,...), subtract(a,b,...), intersect(a,b,...). Transform: translate([x,y,z],g), rotate([rx,ry,rz],g) in Radiant (nutze deg(winkel)), rotateX/rotateY/rotateZ(rad,g), scale([x,y,z],g), mirror({normal:[1,0,0]},g), center({axes:[true,true,false]},g). Farbe: color('#rrggbb', g).
-Gib das Ergebnis mit \`return\` zurück: ein Körper, ein Array von Körpern oder [{name:'Teil',geom:g}]. Jeder Rückgabewert wird ein eigenes Objekt (eigene Farbe, einzeln verschiebbar). Was zusammen gedruckt werden soll, vorher mit union verschmelzen. Nutze Variablen, Schleifen, Funktionen und Math.*, um Muster, Zahnräder, Gewinde, Gitter, Spiralen, Bögen, Griffe, Aussparungen, Fasen usw. zu bauen. segments 32-64 für glatte Rundungen. Komplexität moderat halten (Zeitlimit 30 s, max. ca. 60 Boolean-Operationen).
-Beispiel Becher:
+Aus 2D: extrudeLinear({height,twistAngle,twistSteps},shape), extrudeRotate({segments,angle},shape) (Drehkörper: Profil in XY, x=Radius, y=Höhe, Achse Z), extrudeRectangular, hull(a,b,...) (konvexe Hülle), hullChain, expand({delta,corners:'round'},g), offset.
+Boolesch: union(a,b,...), subtract(a,b,...), intersect(a,b,...). Transform: translate([x,y,z],g), rotate([rx,ry,rz],g) in Radiant (deg(winkel)), rotateX/Y/Z(rad,g), scale([x,y,z],g), mirror({normal:[1,0,0]},g), center({axes:[true,true,false]},g). Farbe: color('#rrggbb', g).
+Helfer: rbox([x,y,z],radius,center) abgerundeter Quader, ball(radius,center) glatte Kugel, tube(außenR,innenR,höhe,center) Rohr, sym(g) spiegelt an x=0 und vereint, ground(g) setzt Unterseite auf z=0, gear(zähne,außenR,innenR,höhe) Zahnrad.
+Rückgabe mit \`return\`: ein Körper, ein Array oder [{name:'Teil',geom:g}]. Jeder Rückgabewert wird ein eigenes Objekt (eigene Farbe, einzeln verschiebbar).
+QUALITÄT (sehr wichtig): 1) Plane Einzelteile, Proportionen und Maße zuerst. 2) Baue organisch: runde Kanten (rbox), hull() zwischen Kugeln/Zylindern für Gliedmaßen und weiche Formen, Drehkörper für Gefäße/Türme/Köpfe, extrudeLinear mit twistAngle für Verwindungen, Schleifen für Muster. 3) Füge Details hinzu: Fasen, Nuten, Löcher, Nieten, Schrauben, Lüftungsschlitze, Gelenke, Griffe, Augen, Zähne, Panel-Linien. 4) Glatte Rundungen: sphere/cylinder mit segments 48-64; geodesicSphere nur für bewusst facettierte Formen. 5) Symmetrie mit sym(). 6) Teile mit eigener Farbe getrennt zurückgeben und passende Farben wählen, tragende Teile verschmelzen (union). 7) Druckbar: Wandstärke >= 1.2 mm, keine schwebenden Teile (leicht überlappen), ebene Unterseite. Schreibe so viel Code wie nötig (bei anspruchsvollen Wünschen gern 60-150 Zeilen mit Hilfsfunktionen). Zeitlimit 30 s: unions gebündelt aufrufen, keine riesigen Schleifen.
+Beispiel:
 \`\`\`js
 // replace
+// titel: Becher
 const body=extrudeRotate({segments:64},polygon({points:[[0,0],[30,0],[34,70],[32,70],[28,2],[0,2]]}));
 const handle=subtract(torus({innerRadius:4,outerRadius:16,innerSegments:24,outerSegments:48}),cuboid({size:[60,60,60],center:[-30,0,0]}));
 return color('#d97757',union(body,translate([33,0,38],rotateX(deg(90),handle))));
 \`\`\`
-EINFACHE ÄNDERUNGEN an vorhandenen Objekten (verschieben, löschen, umfärben, Grundformen box/sphere/cylinder/cone/torus) alternativ per \`\`\`json Block (hier Y oben, pos = Mittelpunkt, rot in Grad): {"remove":["Name"],"objects":[{"name":"","type":"box","pos":[0,10,0],"size":[20,20,20],"rot":[0,0,0],"color":"#d97757"}]}
-Um ein Code-Modell zu ändern, gib den kompletten Code neu aus (mit // replace). Wenn ein Bild mitgeschickt wird, modelliere es möglichst genau nach (Proportionen, Details).`;
+EINFACHE ÄNDERUNGEN an vorhandenen Editor-Objekten (verschieben, löschen, umfärben, Grundformen box/sphere/cylinder/cone/torus) alternativ per \`\`\`json Block (Y oben, pos = Mittelpunkt, rot in Grad): {"remove":["Name"],"objects":[{"name":"","type":"box","pos":[0,10,0],"size":[20,20,20],"rot":[0,0,0],"color":"#d97757"}]}
+Um ein Modell zu ändern, gib den kompletten Code neu aus. Wenn ein Bild mitgeschickt wird, modelliere es möglichst genau nach (Proportionen, Details).`;
 const THINK=["Mal sehen…","Nachdenken…","Überlege…","Sortiere Gedanken…","Grüble…","Spinne Ideen…","Sammle Ideen…","Skizziere im Kopf…","Suche die richtigen Formen…","Rechne in Millimetern…","Rühre im Gedankentopf…"];
 function startThink(el){let last=0;el.textContent=THINK[0];const id=setInterval(()=>{el.classList.add('out');setTimeout(()=>{let n;do{n=Math.floor(Math.random()*THINK.length)}while(n===last);last=n;el.textContent=THINK[n];el.classList.remove('out')},250)},2400);return()=>clearInterval(id)}
 function bubble(c,t){const d=document.createElement('div');d.className='msg '+c;d.textContent=t;$('#log').appendChild(d);$('#log').scrollTop=1e9;return d}
@@ -267,8 +288,24 @@ function apply(j){const before=ser();
 const WSRC=`importScripts('https://cdn.jsdelivr.net/npm/@jscad/modeling@2.12.0/dist/jscad-modeling.min.js');
 const J=self.jscadModeling;
 const sc=Object.assign({},J.primitives,J.booleans,J.transforms,J.extrusions,J.hulls,J.expansions,{primitives:J.primitives,booleans:J.booleans,transforms:J.transforms,extrusions:J.extrusions,hulls:J.hulls,expansions:J.expansions,colors:J.colors,geometries:J.geometries,maths:J.maths,require:function(){return J},deg:function(d){return d*Math.PI/180},
+ rbox:function(s,r,c){return J.primitives.roundedCuboid({size:s,roundRadius:Math.max(.01,Math.min(r,Math.min.apply(null,s)/2-.02)),segments:24,center:c||[0,0,0]})},
+ ball:function(r,c){return J.primitives.sphere({radius:r,segments:48,center:c||[0,0,0]})},
+ tube:function(ro,ri,h,c){return J.booleans.subtract(J.primitives.cylinder({radius:ro,height:h,segments:64,center:c||[0,0,0]}),J.primitives.cylinder({radius:ri,height:h+2,segments:64,center:c||[0,0,0]}))},
+ sym:function(g){return J.booleans.union(g,J.transforms.mirror({normal:[1,0,0]},g))},
+ ground:function(g){const b=J.measurements.measureBoundingBox(g);return J.transforms.translate([0,0,-b[0][2]],g)},
+ gear:function(t,ro,ri,h){const p=[];for(let i=0;i<t;i++){const a=i*2*Math.PI/t,w=Math.PI/t;[[a,ri],[a+w*.25,ro],[a+w*.75,ro],[a+w,ri]].forEach(function(q){p.push([Math.cos(q[0])*q[1],Math.sin(q[0])*q[1]])})}return J.extrusions.extrudeLinear({height:h},J.primitives.polygon({points:p}))},
  color:function(h){const c=J.colors.hexToRgb(h).slice(0,3);const r=Array.prototype.slice.call(arguments,1).map(function(x){return J.colors.colorize(c,x)});return r.length>1?r:r[0]}});
 function flat(r,o){if(Array.isArray(r))r.forEach(function(x){flat(x,o)});else if(r&&r.geom)o.push(r);else if(r)o.push({geom:r})}
+function nrm(pos){const n=pos.length/9,fn=new Float32Array(n*3),map=new Map();
+ function key(x,y,z){return Math.round(x*50)+','+Math.round(y*50)+','+Math.round(z*50)}
+ for(let t=0;t<n;t++){const o=t*9,ax=pos[o+3]-pos[o],ay=pos[o+4]-pos[o+1],az=pos[o+5]-pos[o+2],bx=pos[o+6]-pos[o],by=pos[o+7]-pos[o+1],bz=pos[o+8]-pos[o+2];
+  const x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx,l=Math.hypot(x,y,z)||1;fn[t*3]=x/l;fn[t*3+1]=y/l;fn[t*3+2]=z/l;
+  for(let v=0;v<3;v++){const k=key(pos[o+v*3],pos[o+v*3+1],pos[o+v*3+2]);let a=map.get(k);if(!a){a=[];map.set(k,a)}a.push(t)}}
+ const out=new Float32Array(n*9),c=Math.cos(40*Math.PI/180);
+ for(let t=0;t<n;t++)for(let v=0;v<3;v++){const o=t*9+v*3,a=map.get(key(pos[o],pos[o+1],pos[o+2])),f=t*3;let x=0,y=0,z=0;
+  for(let i=0;i<a.length;i++){const u=a[i]*3;if(fn[u]*fn[f]+fn[u+1]*fn[f+1]+fn[u+2]*fn[f+2]>c){x+=fn[u];y+=fn[u+1];z+=fn[u+2]}}
+  const l=Math.hypot(x,y,z)||1;out[o]=x/l;out[o+1]=y/l;out[o+2]=z/l}
+ return out}
 onmessage=function(e){try{
  const out=[];flat(new Function(...Object.keys(sc),'"use strict";return (function(){'+String(e.data.code).replace(/[\\u201c\\u201d]/g,'"').replace(/[\\u2018\\u2019]/g,"'").replace(/[\\u00a0\\u200b\\ufeff]/g,' ')+'\\n})()')(...Object.values(sc)),out);
  if(!out.length)throw new Error('Der Code hat nichts zurückgegeben (return fehlt?)');
@@ -277,7 +314,7 @@ onmessage=function(e){try{
   const polys=J.geometries.geom3.toPolygons(g);let n=0;polys.forEach(function(p){n+=p.vertices.length-2});if(n>400000)throw new Error('Modell zu komplex');
   const pos=new Float32Array(n*9);let k=0;polys.forEach(function(p){const v=p.vertices;for(let a=1;a<v.length-1;a++)[v[0],v[a],v[a+1]].forEach(function(q){pos[k++]=q[0];pos[k++]=q[2];pos[k++]=-q[1]})});
   const c=o.color||(g.color?'#'+g.color.slice(0,3).map(function(x){return Math.round(x*255).toString(16).padStart(2,'0')}).join(''):null);
-  parts.push({name:o.name,color:c,pos:pos});tr.push(pos.buffer)});
+  const nor=n<120000?nrm(pos):null;parts.push({name:o.name,color:c,pos:pos,nor:nor});tr.push(pos.buffer);if(nor)tr.push(nor.buffer)});
  postMessage({parts:parts},tr)}catch(err){postMessage({error:String(err&&err.message||err)})}};`;
 let wk=null;
 function runModel(code){return new Promise((res,rej)=>{
@@ -287,13 +324,13 @@ function runModel(code){return new Promise((res,rej)=>{
   w.onerror=e=>{clearTimeout(t);wk=null;rej(new Error(e.message||'Worker-Fehler'))};
   w.postMessage({code})})}
 function addParts(parts,code){parts.forEach((p,i)=>{
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p.pos,3));g.computeBoundingBox();
+  const g=partGeo(p,true);g.computeBoundingBox();
   const b=g.boundingBox,c=b.getCenter(new THREE.Vector3()),v=b.getSize(new THREE.Vector3()),sz=[v.x,v.y,v.z].map(x=>Math.max(.01,x));
-  g.translate(-c.x,-c.y,-c.z);g.scale(1/sz[0],1/sz[1],1/sz[2]);g.computeVertexNormals();
+  g.translate(-c.x,-c.y,-c.z);g.scale(1/sz[0],1/sz[1],1/sz[2]);
   const id='g'+(++gidc);GEOS[id]=g;CODES[id]=code;
   add({type:'custom',gid:id,name:p.name||'Modell '+(i+1),color:p.color||'#d97757',pos:c.toArray(),size:sz})})}
-function ctx(){const l=ser(),codes=[...new Set(l.filter(o=>o.gid).map(o=>CODES[o.gid]))].slice(-2);
-  return JSON.stringify(l.map(({gid,...o})=>({...o,type:gid?'modell (aus Code, pos/size = Bounding-Box)':o.type})))+(codes.length?'\nCode der vorhandenen Modelle:\n'+codes.join('\n---\n').slice(0,6000):'')}
+function ctx(){const l=ser(),codes=[...new Set(l.filter(o=>o.gid).map(o=>CODES[o.gid]))].slice(-2);if(lastArt&&!codes.includes(lastArt.code))codes.push(lastArt.code);
+  return JSON.stringify(l.map(({gid,...o})=>({...o,type:gid?'modell (aus Code, pos/size = Bounding-Box)':o.type})))+(codes.length?'\nCode der vorhandenen Modelle:\n'+codes.join('\n---\n').slice(0,9000):'')}
 async function ask(pro,think,messages){const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:pro?'pro':'std',thinking:think,messages})});
   const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||'Fehler '+r.status);return d}
 function thinkBubble(){const el=document.createElement('div');el.className='msg a thinking';el.innerHTML='<span class="pulse"></span><span class="think"></span>';$('#log').appendChild(el);$('#log').scrollTop=1e9;const st=startThink(el.querySelector('.think'));return{stop(){st();el.remove()}}}
@@ -302,6 +339,41 @@ function typeInto(el,text){return new Promise(res=>{
   let i=0,id;const step=Math.max(1,Math.ceil(text.length/500));
   const fin=()=>{clearInterval(id);tn.data=text;el.onclick=null;cur.classList.add('gone');setTimeout(()=>cur.remove(),500);$('#log').scrollTop=1e9;res()};
   id=setInterval(()=>{i+=step;tn.data=text.slice(0,i);$('#log').scrollTop=1e9;if(i>=text.length)fin()},20);el.onclick=fin})}
+function partGeo(p,copy){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(copy?p.pos.slice():p.pos,3));
+  if(p.nor)g.setAttribute('normal',new THREE.BufferAttribute(copy?p.nor.slice():p.nor,3));else g.computeVertexNormals();return g}
+const ARTS=[];let lastArt=null,av=null,curArt=null;
+function makeArt(parts,code){const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];let tris=0;
+  parts.forEach(p=>{tris+=p.pos.length/9;for(let i=0;i<p.pos.length;i+=3)for(let k=0;k<3;k++){const v=p.pos[i+k];if(v<mn[k])mn[k]=v;if(v>mx[k])mx[k]=v}});
+  const t=(code.match(/\/\/\s*titel:\s*(.+)/i)||[])[1],a={title:(t||'Modell '+(ARTS.length+1)).trim().slice(0,40),code,parts,replace:/^\s*\/\/\s*replace/i.test(code),mn,mx,size:mx.map((v,i)=>v-mn[i]),tris};
+  ARTS.push(a);lastArt=a;return a}
+function prevScene(a){const sc=new THREE.Scene();sc.background=new THREE.Color(css('--view'));sc.add(new THREE.HemisphereLight(0xffffff,0x666666,.9));
+  const d=new THREE.DirectionalLight(0xffffff,.8);d.position.set(80,150,100);sc.add(d);
+  a.parts.forEach(p=>sc.add(new THREE.Mesh(partGeo(p),new THREE.MeshStandardMaterial({color:p.color||'#d97757',roughness:.6,metalness:.1}))));
+  const gr=new THREE.GridHelper(Math.max(20,Math.ceil(Math.max(...a.size)*2/10)*10),20,css('--g1'),css('--g2'));gr.position.y=a.mn[1];sc.add(gr);return sc}
+function fit(cm,ct,a){const c=a.mn.map((v,i)=>(v+a.mx[i])/2),d=Math.max(...a.size,1)*1.8;cm.position.set(c[0]+d*.7,c[1]+d*.55,c[2]+d*.9);cm.lookAt(c[0],c[1],c[2]);if(ct){ct.target.set(c[0],c[1],c[2]);ct.update()}}
+function thumb(a){const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(240,160);const cm=new THREE.PerspectiveCamera(40,1.5,.1,10000);fit(cm,null,a);r.render(prevScene(a),cm);
+  const u=r.domElement.toDataURL('image/jpeg',.85);r.dispose();r.forceContextLoss();return u}
+function artCard(a){const c=document.createElement('button');c.className='card';c.innerHTML='<img alt=""><span><b></b><small></small></span>';
+  c.querySelector('img').src=thumb(a);c.querySelector('b').textContent=a.title;
+  c.querySelector('small').textContent='Modell-Artefakt · '+a.parts.length+(a.parts.length>1?' Teile · ':' Teil · ')+a.size.map(v=>Math.round(v)).join('×')+' mm';
+  c.onclick=()=>openArt(a);$('#log').appendChild(c);$('#log').scrollTop=1e9}
+function openArt(a){closeArt();curArt=a;$('#atitle').textContent=a.title;
+  $('#ainfo').textContent=a.parts.length+(a.parts.length>1?' Teile · ':' Teil · ')+a.size.map(v=>v.toFixed(1)).join(' × ')+' mm · '+a.tris.toLocaleString('de')+' Dreiecke · '+(a.replace?'ersetzt die Szene':'wird zur Szene hinzugefügt');
+  $('#acode').textContent=a.code;$('#acode').hidden=true;$('#art').hidden=false;
+  const box=$('#avp'),r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(Math.min(devicePixelRatio,2));box.appendChild(r.domElement);
+  const sc=prevScene(a),cm=new THREE.PerspectiveCamera(40,1,.1,10000),ct=new THREE.OrbitControls(cm,r.domElement);ct.enableDamping=true;
+  const rs=()=>{const w=box.clientWidth,h=box.clientHeight;if(!w||!h)return;r.setSize(w,h);cm.aspect=w/h;cm.updateProjectionMatrix()};rs();fit(cm,ct,a);
+  let on=true;(function loop(){if(!on)return;requestAnimationFrame(loop);ct.update();r.render(sc,cm)})();
+  av={rs,stop(){on=false;r.dispose();r.forceContextLoss();r.domElement.remove()}}}
+function closeArt(){if(av){av.stop();av=null}$('#art').hidden=true}
+addEventListener('resize',()=>av&&av.rs());
+$('#ax').onclick=$('#artb').onclick=closeArt;
+$('#acd').onclick=()=>{$('#acode').hidden=!$('#acode').hidden;av&&av.rs()};
+$('#aok').onclick=()=>{const a=curArt;if(!a)return;if(a.replace)load([]);addParts(a.parts,a.code);select(null);commit();closeArt();tab('obj');toast('Im Editor eingefügt',undo)};
+const aTris=a=>{const o=[];a.parts.forEach(p=>{for(let i=0;i<p.pos.length;i+=9){const t=[];for(let v=0;v<3;v++){const k=i+v*3;t.push([p.pos[k],-p.pos[k+2],p.pos[k+1]])}o.push(t)}});return o};
+const aName=()=>(curArt.title.replace(/[^\wäöüÄÖÜß-]+/g,'_')||'modell');
+$('#astl').onclick=()=>save(stl(aTris(curArt)),aName()+'.stl');
+$('#aobj').onclick=()=>save(obj(aTris(curArt)),aName()+'.obj');
 async function send(){
   const text=$('#q').value.trim();if(!text&&!img)return;
   const pro=mode==='pro';
@@ -327,12 +399,11 @@ async function send(){
         if(tries++<2){bubble('s','Fehler im Code: '+res.e.message+' – die KI korrigiert…');msgs.push({role:'assistant',content:d.text},{role:'user',content:'Fehler beim Ausführen des Codes: '+res.e.message+'. Korrigiere den Code und gib ihn komplett erneut aus.'});continue}
         bubble('s','Modell konnte nicht gebaut werden: '+res.e.message)
       }else{
-        if(res&&/^\s*\/\/\s*replace/i.test(code))load([]);
         if(js){try{apply(JSON.parse(js));changed=true}catch{bubble('s','JSON-Änderung konnte nicht angewendet werden.')}}
-        if(res){addParts(res.p,code);select(null);commit();changed=true}
+        if(res){const art=makeArt(res.p,code);artCard(art);openArt(art)}
       }
       hist.push({role:'user',content:text||'(Bild)'},{role:'assistant',content:d.text});
-      if(changed){const u=document.createElement('button');u.className='btn';u.style.marginTop='6px';u.textContent='Rückgängig';u.onclick=()=>{load(before);commit();u.remove()};a.appendChild(u)}
+      if(changed){const after=ser();let st=0;const u=document.createElement('button');u.className='btn sm';u.style.marginTop='6px';u.textContent='Rückgängig';u.onclick=()=>{st=1-st;load(st?before:after);commit();u.textContent=st?'Wiederholen':'Rückgängig'};a.appendChild(u)}
       break;
     }
   }catch(e){bubble('s','Fehler: '+e.message)}
@@ -342,10 +413,11 @@ $('#send').onclick=send;
 
 /* ---------- Verlauf, Modi, Tastatur ---------- */
 let H=[],hi=-1;
-function commit(){check();const s=JSON.stringify(ser());if(s===H[hi])return;H=H.slice(0,hi+1);H.push(s);if(H.length>80)H.shift();hi=H.length-1}
+function commit(){check();const s=JSON.stringify(ser());if(s===H[hi])return;H=H.slice(0,hi+1);H.push(s);if(H.length>80)H.shift();hi=H.length-1;hupd()}
 function restore(){const i=sel?group.children.indexOf(sel):-1;load(JSON.parse(H[hi]));if(i>=0&&group.children[i])select(group.children[i])}
-function undo(){if(hi>0){hi--;restore()}}
-function redo(){if(hi<H.length-1){hi++;restore()}}
+function hupd(){document.querySelector('[data-act=undo]').disabled=hi<=0;document.querySelector('[data-act=redo]').disabled=hi>=H.length-1}
+function undo(){if(hi>0){hi--;restore();hupd()}}
+function redo(){if(hi<H.length-1){hi++;restore();hupd()}}
 const MODES=['translate','scale','rotate'];
 function setMode(m){tc.setMode(m);document.querySelectorAll('#bar [data-act]').forEach(b=>{if(MODES.includes(b.dataset.act))b.classList.toggle('on',b.dataset.act===m)})}
 function setSnap(v){tc.setTranslationSnap(v||null);tc.setScaleSnap(v||null);tc.setRotationSnap(v?THREE.MathUtils.degToRad(15):null)}
@@ -366,7 +438,7 @@ $('#prn').onclick=()=>{pend={...P};list2();inp();$('#sh').hidden=false};
 ['cx','cy','cz'].forEach(id=>$('#'+id).oninput=()=>{const v=['cx','cy','cz'].map(i=>Math.min(1000,Math.max(20,+$('#'+i).value||20)));pend={name:'Eigener Drucker',x:v[0],y:v[1],z:v[2]};list2()});
 const closeSh=()=>$('#sh').hidden=true;
 $('#shx').onclick=$('#shb').onclick=closeSh;
-addEventListener('keydown',e=>{if(e.key==='Escape')closeSh()});
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeSh();closeArt()}});
 $('#shok').onclick=()=>{setP(pend);closeSh();toast('Druckbereich: '+pend.name)};
 tc.addEventListener('objectChange',check);
 setP(P);commit();
