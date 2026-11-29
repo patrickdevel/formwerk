@@ -59,6 +59,11 @@ details{margin-top:6px;color:var(--m);font-size:12px}
 .grab{width:36px;height:4px;border-radius:2px;background:var(--b);margin:0 auto 10px}
 .sheet h2{font:500 19px Georgia,"Times New Roman",serif;margin:0 0 10px}
 .pr{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;margin-bottom:6px}
+.thinking{display:flex;align-items:center;gap:10px;color:var(--m)}
+.pulse{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--t);animation:pl 1s ease-in-out infinite}
+@keyframes pl{0%,100%{transform:scale(.7);opacity:.5}50%{transform:scale(1);opacity:1}}
+.think{transition:opacity .25s ease}.think.out{opacity:0}
+@media(prefers-reduced-motion:reduce){.pulse{animation:none}.think{transition:none}}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--t);color:var(--bg);padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none}
 </style>
 </head>
@@ -231,6 +236,8 @@ $('#att').onclick=()=>$('#file').click();
 $('#file').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{const s=Math.min(1,768/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);img=c.toDataURL('image/jpeg',.8);$('#chip').textContent='Bild angehängt: '+f.name};im.src=URL.createObjectURL(f);e.target.value=''};
 
 const SYS=`Du bist ein 3D-Modellier-Assistent in einem Browser-Editor. Einheiten: mm, Y zeigt nach oben, Die Mitte des Druckbetts ist (0,0,0). Formen: box, sphere, cylinder, cone, torus. "size"=[x,y,z] Gesamtabmessung, "pos"=Mittelpunkt (liegt ein Objekt auf dem Raster, ist pos.y = size.y/2), "rot"=Grad. Baue komplexe Modelle aus mehreren Formen und achte darauf, dass Teile sich berühren oder überlappen. Antworte kurz auf Deutsch. Gib Änderungen in genau einem \`\`\`json Block aus: {"replace":false,"remove":["Name"],"objects":[{"name":"Teil","type":"box","pos":[0,10,0],"size":[20,20,20],"rot":[0,0,0],"color":"#d97757"}]}. replace:true ersetzt die ganze Szene. Ohne Änderung kein JSON-Block.`;
+const THINK=["Mal sehen…","Nachdenken…","Überlege…","Sortiere Gedanken…","Grüble…","Spinne Ideen…","Sammle Ideen…","Skizziere im Kopf…","Suche die richtigen Formen…","Rechne in Millimetern…","Rühre im Gedankentopf…"];
+function startThink(el){let last=0;el.textContent=THINK[0];const id=setInterval(()=>{el.classList.add('out');setTimeout(()=>{let n;do{n=Math.floor(Math.random()*THINK.length)}while(n===last);last=n;el.textContent=THINK[n];el.classList.remove('out')},250)},2400);return()=>clearInterval(id)}
 function bubble(c,t){const d=document.createElement('div');d.className='msg '+c;d.textContent=t;$('#log').appendChild(d);$('#log').scrollTop=1e9;return d}
 function apply(j){const before=ser();
   if(j.replace)load([]);
@@ -244,7 +251,7 @@ async function send(){
   const content=pro&&img?[{type:'text',text:text||'Modelliere das Bild nach.'},{type:'image_url',image_url:{url:img}}]:text;
   bubble('u',(img&&pro?'[Bild] ':'')+text);$('#q').value='';img=null;$('#chip').textContent='';
   const sys=SYS+(think&&!pro?' Überlege zuerst Schritt für Schritt, bevor du antwortest.':'')+'\nDruckbereich: '+P.x+' (X) × '+P.y+' (Z) × '+P.z+' (Y, Höhe) mm, bleibe darin.\nAktuelle Szene: '+JSON.stringify(ser());
-  const wait=bubble('s','…');$('#send').disabled=true;
+  const wait=document.createElement('div');wait.className='msg a thinking';wait.innerHTML='<span class="pulse"></span><span class="think"></span>';$('#log').appendChild(wait);$('#log').scrollTop=1e9;const stopT=startThink(wait.querySelector('.think'));$('#send').disabled=true;
   try{
     const r=await fetch('/api/ai',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode,thinking:think,messages:[{role:'system',content:sys},...hist.slice(-6),{role:'user',content}]})});
     const d=await r.json();if(!r.ok||d.error)throw new Error(d.error||'Fehler '+r.status);
@@ -252,11 +259,11 @@ async function send(){
     hist.push({role:'user',content:text||'(Bild)'},{role:'assistant',content:d.text});
     const m=d.text.match(/```json\s*([\s\S]*?)```/);let before=null;
     if(m){try{before=apply(JSON.parse(m[1]))}catch{bubble('s','Antwort konnte nicht angewendet werden.')}}
-    wait.remove();
+    stopT();wait.remove();
     const a=bubble('a',d.text.replace(/```json[\s\S]*?```/,'').trim()||(before?'Modell aktualisiert.':'…'));
     if(d.reasoning){const dt=document.createElement('details');dt.innerHTML='<summary>Gedanken</summary>';const p=document.createElement('div');p.textContent=d.reasoning;dt.appendChild(p);a.appendChild(dt)}
     if(before){const u=document.createElement('button');u.className='btn';u.style.marginTop='6px';u.textContent='Rückgängig';u.onclick=()=>{load(before);commit();u.remove()};a.appendChild(u)}
-  }catch(e){wait.remove();bubble('s','Fehler: '+e.message)}
+  }catch(e){stopT();wait.remove();bubble('s','Fehler: '+e.message)}
   $('#send').disabled=false;ui();
 }
 $('#send').onclick=send;
