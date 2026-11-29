@@ -58,7 +58,9 @@ details{margin-top:6px;color:var(--m);font-size:12px}
 @media(prefers-reduced-motion:reduce){#aipage,#bar{transition:none}}
 .ah{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--b);font-weight:500}
 .ah button{width:36px;height:36px;border:0;background:none;color:var(--t);border-radius:10px;display:grid;place-items:center;cursor:pointer;padding:0}
-.ah button:hover{background:var(--s2)}
+.ah button:hover:not(:disabled){background:var(--s2)}
+.ah span{flex:1}
+.ah button:disabled{opacity:.35;cursor:default}
 #ai{position:relative;display:flex;flex-direction:column;gap:8px;flex:1;min-height:0;width:100%;max-width:780px;margin:0 auto;padding:12px}
 #greet{display:none;align-items:center;justify-content:center;text-align:center;margin-bottom:10px;font:400 clamp(24px,7vw,34px)/1.2 Georgia,"Times New Roman",serif}
 #ai.empty{justify-content:center}
@@ -205,7 +207,7 @@ input:focus,textarea:focus{border-color:var(--g1)}
     <div class="dl"><div class="dlm" id="dlm" hidden><button data-f="stl">STL <small>binär</small></button><button data-f="obj">OBJ</button><button data-f="ply">PLY</button></div>
     <button class="dlb" id="adl" aria-label="Herunterladen" title="Herunterladen"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg></button></div></div>
 </div></div>
-<div id="aipage" aria-hidden="true"><div class="ah"><button id="aback" aria-label="Zurück"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span>KI-Assistent</span></div>
+<div id="aipage" aria-hidden="true"><div class="ah"><button id="aback" aria-label="Zurück"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><span>KI-Assistent</span><button id="newchat" aria-label="Neuer Chat" title="Neuer Chat" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M18.4 2.6a2.1 2.1 0 0 1 3 3L12 15l-4 1 1-4z"/></svg></button></div>
     <div id="ai" class="empty">
       <div id="greet"><span id="gt"></span></div>
       <div id="log"></div>
@@ -337,7 +339,7 @@ const KO='fw_limit_off',PIN='1901';
 const unlimited=()=>{try{return localStorage.getItem(KO)==='1'}catch{return false}};
 const left=()=>unlimited()?Infinity:LIM-uses().length;
 const hit=()=>{if(unlimited())return;try{localStorage.setItem(K,JSON.stringify([...uses(),Date.now()]))}catch{}};
-let think=false,busy=false,abortC=null,stopped=false;
+let think=false,busy=false,abortC=null,stopped=false,discard=false;
 const AP=$('#aipage');
 function openAI(){if(AP.classList.contains('open'))return;if(!$('#log').children.length)greet();AP.classList.add('open');AP.setAttribute('aria-hidden','false');try{history.pushState({ai:1},'')}catch{}}
 function closeAI(){if(!AP.classList.contains('open'))return;AP.classList.remove('open');AP.setAttribute('aria-hidden','true');$('#mm').hidden=true;try{if(history.state&&history.state.ai)history.back()}catch{}}
@@ -348,7 +350,10 @@ $('#tbtn').onclick=()=>{const on=$('#bar').classList.toggle('show');$('#tbtn').c
 function greet(){const h=new Date().getHours(),t=h<5?'Gute Nacht':h<11?'Guten Morgen':h<18?'Guten Tag':'Guten Abend';
   const pool=[t,t,'Was steht heute an?','Was möchtest du bauen?','Was soll ich modellieren?','Woran arbeiten wir heute?','Bereit für den nächsten Druck?','Was darf es heute sein?','Neue Idee? Leg los.','Was kommt auf das Druckbett?'];
   let x;do{x=pool[Math.floor(Math.random()*pool.length)]}while(x===$('#gt').textContent&&pool.length>1);$('#gt').textContent=x}
-function emptyUI(){$('#ai').classList.toggle('empty',!$('#log').children.length)}
+function emptyUI(){const e=!$('#log').children.length;$('#ai').classList.toggle('empty',e);$('#newchat').disabled=e}
+function newChat(){if(busy){discard=true;stopped=true;if(abortC)abortC.abort();if(typeInto.fin)typeInto.fin()}
+  $('#log').innerHTML='';hist=[];$('#q').value='';setImg(null);$('#mm').hidden=true;stuck=true;grow();emptyUI();updDown();greet()}
+$('#newchat').onclick=newChat;
 greet();
 function limitUI(){const out=mode==='pro'&&left()<=0;$('#limw').classList.toggle('show',out);
   if(out){const t=Math.min(...uses())+WIN;$('#limt').textContent='Du hast bis '+new Date(t).toLocaleTimeString('de',{hour:'2-digit',minute:'2-digit'})+' Uhr keine Pro-Nachrichten mehr'}}
@@ -513,7 +518,7 @@ async function send(){
   if(pro&&left()<=0)return limitUI();
   const content=pro&&img?[{type:'text',text:text||'Modelliere das Bild nach.'},{type:'image_url',image_url:{url:img}}]:text;
   const ub=bubble('u',text);if(img&&pro){const im=new Image();im.className='up';im.src=img;ub.prepend(im)}sb(true);$('#q').value='';grow();setImg(null);
-  busy=true;stopped=false;abortC=new AbortController();sendUI();
+  busy=true;stopped=false;discard=false;abortC=new AbortController();sendUI();
   const before=ser();let msgs=[...hist.slice(-6),{role:'user',content}],tries=0,counted=false,changed=false;
   try{
     for(;;){
@@ -528,6 +533,7 @@ async function send(){
       if(stopped)break;
       if(d.reasoning){const dt=document.createElement('details');dt.innerHTML='<summary>Gedanken</summary>';const q=document.createElement('div');q.textContent=d.reasoning;dt.appendChild(q);a.appendChild(dt)}
       let res=null;if(job){const st=bubble('s','Baue Modell…');res=await job;st.remove()}
+      if(stopped)break;
       if(res&&res.e){
         if(tries++<2){bubble('s','Fehler im Code: '+res.e.message+' – die KI korrigiert…');msgs.push({role:'assistant',content:d.text},{role:'user',content:'Fehler beim Ausführen des Codes: '+res.e.message+'. Korrigiere den Code und gib ihn komplett erneut aus.'});continue}
         bubble('s','Modell konnte nicht gebaut werden: '+res.e.message)
@@ -540,7 +546,7 @@ async function send(){
       break;
     }
   }catch(e){if(e.name!=='AbortError')bubble('s','Fehler: '+e.message)}
-  if(stopped)bubble('s','Gestoppt.');
+  if(stopped&&!discard)bubble('s','Gestoppt.');
   busy=false;abortC=null;sendUI();ui();
 }
 $('#send').onclick=send;
