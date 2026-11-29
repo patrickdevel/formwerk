@@ -17,41 +17,16 @@ async function post(url, headers, body, ms = 55000) {
 async function pro(messages, thinking) {
   const keys = [process.env.OPENROUTER_API_KEY, process.env.OPENROUTER_API_KEY_2, process.env.OPENROUTER_API_KEY_3].filter(Boolean);
   if (!keys.length) return { status: 500, error: 'OPENROUTER_API_KEY fehlt in Vercel' };
-
-  // Fallback-Kette kostenloser Modelle, die Bilder & Reasoning unterstützen
-  const models = process.env.OPENROUTER_MODEL
-    ? [process.env.OPENROUTER_MODEL]
-    : ['openrouter/free'];
-
-  const body = {
-    models,
-    messages,
-    max_tokens: 4096,
-  };
-  if (thinking) body.reasoning = { effort: 'low' }; // 'low' verhindert, dass Reasoning alle 4096 Tokens auffrisst
-
+  const body = { model: process.env.OPENROUTER_MODEL || 'google/gemini-2.5-flash', messages, max_tokens: 8000 };
+  if (thinking) body.reasoning = { effort: 'medium' };
   let last = { status: 502, error: 'OpenRouter nicht erreichbar' };
   for (let i = 0; i < keys.length; i++) {
     try {
-      const r = await post('https://openrouter.ai',
+      const r = await post('https://openrouter.ai/api/v1/chat/completions',
         { Authorization: 'Bearer ' + keys[i], 'Content-Type': 'application/json' }, body);
-
       const m = r.d?.choices?.[0]?.message;
-      const thought = m?.reasoning || m?.reasoning_content || '';
-      const content = m?.content?.trim();
-
-      if (r.ok && content) {
-        return { text: content, reasoning: thought };
-      }
-      // Falls das Modell nur gedacht hat, aber keine finale Antwort mehr in max_tokens passte:
-      if (r.ok && thought) {
-        return { text: thought, reasoning: '' };
-      }
-
-      last = {
-        status: r.status || 502,
-        error: (r.d?.error?.message || `Leere Antwort (finish: ${r.d?.choices?.[0]?.finish_reason || 'unbekannt'})`) + ` (Key ${i + 1})`
-      };
+      if (r.ok && m?.content) return { text: m.content, reasoning: m.reasoning || '' };
+      last = { status: r.status || 502, error: (r.d?.error?.message || 'Leere Antwort') + ` (Key ${i + 1})` };
     } catch (e) {
       last = { status: 502, error: `Key ${i + 1}: ${e.name === 'AbortError' ? 'Zeitüberschreitung' : e.message}` };
     }
@@ -67,7 +42,7 @@ async function standard(messages) {
   let last = { status: 502, error: 'Standard-KI nicht erreichbar' };
   for (let i = 0; i < 3; i++) {
     try {
-      const r = await post('https://vercel.app', { 'Content-Type': 'application/json' },
+      const r = await post('https://chatgpt4free-psi.vercel.app/v1/chat', { 'Content-Type': 'application/json' },
         { model: process.env.STANDARD_MODEL || 'openai', messages: clean });
       const d = r.d;
       const text = d?.choices?.[0]?.message?.content ?? (typeof d === 'string' ? d : null);
