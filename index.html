@@ -270,7 +270,7 @@ const sc=Object.assign({},J.primitives,J.booleans,J.transforms,J.extrusions,J.hu
  color:function(h){const c=J.colors.hexToRgb(h).slice(0,3);const r=Array.prototype.slice.call(arguments,1).map(function(x){return J.colors.colorize(c,x)});return r.length>1?r:r[0]}});
 function flat(r,o){if(Array.isArray(r))r.forEach(function(x){flat(x,o)});else if(r&&r.geom)o.push(r);else if(r)o.push({geom:r})}
 onmessage=function(e){try{
- const out=[];flat(new Function(...Object.keys(sc),'"use strict";return (function(){'+e.data.code+'\n})()')(...Object.values(sc)),out);
+ const out=[];flat(new Function(...Object.keys(sc),'"use strict";return (function(){'+String(e.data.code).replace(/[\\u201c\\u201d]/g,'"').replace(/[\\u2018\\u2019]/g,"'").replace(/[\\u00a0\\u200b\\ufeff]/g,' ')+'\\n})()')(...Object.values(sc)),out);
  if(!out.length)throw new Error('Der Code hat nichts zurückgegeben (return fehlt?)');
  const parts=[],tr=[];
  out.forEach(function(o,i){const g=o.geom;if(!J.geometries.geom3.isA(g))throw new Error('Rückgabe '+(i+1)+' ist kein 3D-Körper (2D erst mit extrudeLinear oder extrudeRotate in 3D umwandeln)');
