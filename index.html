@@ -257,11 +257,13 @@ document.querySelector('.tabs').onclick=e=>e.target.dataset.t&&tab(e.target.data
 const LIM=5,WIN=12*3600e3,K='fw_pro_uses';
 let mode='std',img=null,hist=[];
 const uses=()=>{try{return JSON.parse(localStorage.getItem(K)||'[]').filter(t=>Date.now()-t<WIN)}catch{return[]}};
-const left=()=>LIM-uses().length;
-const hit=()=>{try{localStorage.setItem(K,JSON.stringify([...uses(),Date.now()]))}catch{}};
+const KO='fw_limit_off',PIN='1901';
+const unlimited=()=>{try{return localStorage.getItem(KO)==='1'}catch{return false}};
+const left=()=>unlimited()?Infinity:LIM-uses().length;
+const hit=()=>{if(unlimited())return;try{localStorage.setItem(K,JSON.stringify([...uses(),Date.now()]))}catch{}};
 function ui(){document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on',b.dataset.m===mode));const p=mode==='pro';
   $('#info').textContent=p?'Pro: versteht Bilder, stärkeres Modell.':'Standard: kostenlos, nur Text.';
-  $('#cnt').textContent=p?`${left()}/${LIM} übrig · pro Gerät / 12 Std.`:'';
+  $('#cnt').textContent=p?(unlimited()?'Limit aufgehoben (/setlimit normal)':`${left()}/${LIM} übrig · pro Gerät / 12 Std.`):'';
   $('#att').disabled=!p;$('#att').title=p?'Bild anhängen':'Bilder nur mit Pro';if(!p){img=null;$('#chip').textContent=''}}
 document.querySelector('.seg').onclick=e=>{if(e.target.dataset.m){mode=e.target.dataset.m;ui()}};
 ui();
@@ -388,8 +390,17 @@ const FMT={stl:t=>stl(t),obj:t=>obj(t),ply:t=>ply(t)};
 $('#adl').onclick=e=>{e.stopPropagation();$('#dlm').hidden=!$('#dlm').hidden};
 $('#dlm').onclick=e=>{const f=e.target.closest('button')?.dataset.f;if(!f||!curArt)return;save(FMT[f](aTris(curArt)),aName()+'.'+f);$('#dlm').hidden=true;toast('Download: '+aName()+'.'+f)};
 $('#art').addEventListener('click',e=>{if(!e.target.closest('.dl'))$('#dlm').hidden=true});
+function cmd(text){const m=text.match(/^\/setlimit\s+(\S+)(?:\s+(\S+))?\s*$/i);if(!m)return false;
+  const a=m[1].toLowerCase(),pin=m[2];$('#q').value='';
+  if(a==='reset'){
+    if(!pin)bubble('s','PIN fehlt. Eingabe: /setlimit reset <PIN>');
+    else if(pin!==PIN)bubble('s','Falsche PIN.');
+    else{try{localStorage.removeItem(K);localStorage.setItem(KO,'1')}catch{}bubble('s','Limit zurückgesetzt und aufgehoben. Mit /setlimit normal wieder normal.');ui()}
+  }else if(a==='normal'){try{localStorage.removeItem(KO);localStorage.removeItem(K)}catch{}bubble('s','Limit wieder normal ('+LIM+' Pro-Anfragen pro 12 Std.).');ui()}
+  else bubble('s','Unbekannt. Nutze /setlimit reset <PIN> oder /setlimit normal.');
+  return true}
 async function send(){
-  const text=$('#q').value.trim();if(!text&&!img)return;
+  const text=$('#q').value.trim();if(text.startsWith('/')&&cmd(text))return;if(!text&&!img)return;
   const pro=mode==='pro';
   if(pro&&left()<=0){const t=Math.min(...uses())+WIN;return bubble('s','Pro-Limit erreicht. Wieder verfügbar ab '+new Date(t).toLocaleTimeString('de',{hour:'2-digit',minute:'2-digit'})+' Uhr. Standard geht weiter.')}
   const think=$('#think').checked;
