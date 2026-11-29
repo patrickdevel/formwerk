@@ -2,21 +2,22 @@
 // Env-Variablen in Vercel: OPENROUTER_API_KEY, OPENROUTER_API_KEY_2, OPENROUTER_API_KEY_3 (Fallbacks),
 // optional OPENROUTER_MODEL (erzwingt genau EIN Modell), STANDARD_MODEL
 //
-// Pro-Modus: probiert nacheinander mehrere kostenlose Modelle (stärkstes zuerst).
-// Mit Bild  -> Vision-Modelle, ohne Bild -> stärkere reine Text-/Code-Modelle.
+// Pro-Modus: schnelle kostenlose Modelle zuerst, bei Timeout/Fehler automatisch das nächste.
+// Ohne "Denken" wird Reasoning abgeschaltet (sonst "denken" manche Modelle minutenlang).
 
-const MODELS_VISION = [
-  'nvidia/nemotron-3.5-super-vl:free',                      // 120B MoE, Bild + Reasoning
-  'google/gemma-4-31b-it:free',                             // 31B dicht, Bild + Reasoning, gut im Coden
-  'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',     // klein, nur als Notnagel
-];
 const MODELS_TEXT = [
-  'nvidia/nemotron-3-ultra-550b-a55b:free',                 // 550B MoE, stark im Coden/Planen
+  'baidu/ernie-5.5-flash-preview:free',     // sehr schnell (>200 Token/s), gut im Coden
+  'google/gemma-4-31b-it:free',             // 31B, solide
+  'nvidia/nemotron-3-ultra-550b-a55b:free', // groß, aber langsam
+];
+const MODELS_VISION = [
+  'google/gemma-4-31b-it:free',             // Bild + Text
   'nvidia/nemotron-3.5-super-vl:free',
-  'google/gemma-4-31b-it:free',
+  'nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free',
 ];
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const TOTAL_MS = 56000; // Gesamtbudget pro Anfrage
 
 async function post(url, headers, body, ms = 55000) {
   const ctrl = new AbortController();
@@ -41,35 +42,42 @@ async function pro(messages, thinking) {
     : hasImage(messages) ? MODELS_VISION : MODELS_TEXT;
 
   const started = Date.now();
-  let last = { status: 502, error: 'OpenRouter nicht erreichbar' };
+  const left = () => TOTAL_MS - (Date.now() - started);
+  const perModel = thinking ? 38000 : 22000; // pro Modell begrenzen, damit Fallbacks noch drankommen
+  const errors = [];
+  let lastStatus = 502;
 
-  for (const model of models) {
-    const body = { model, messages, max_tokens: 16000 }; // Gratis-Modelle: hohes Limit kostet nichts, Reasoning braucht Platz
-    if (thinking) body.reasoning = { effort: 'medium' };
+  for (let mi = 0; mi < models.length; mi++) {
+    const model = models[mi];
+    const body = { model, messages, max_tokens: thinking ? 12000 : 8000 };
+    body.reasoning = thinking ? { effort: 'medium' } : { enabled: false };
 
     for (let i = 0; i < keys.length; i++) {
-      if (Date.now() - started > 50000) return last; // Vercel-Zeitlimit nicht reißen
+      if (left() < 4000) return { status: lastStatus, error: errors.join(' | ') || 'Zeitüberschreitung' };
+      // letztes Modell darf die Restzeit nutzen, die anderen nur perModel
+      const ms = mi === models.length - 1 ? left() : Math.min(perModel, left());
       try {
         const r = await post(
           'https://openrouter.ai/api/v1/chat/completions',
           { Authorization: 'Bearer ' + keys[i], 'Content-Type': 'application/json' },
           body,
-          Math.max(5000, 55000 - (Date.now() - started))
+          ms
         );
         const m = r.d?.choices?.[0]?.message;
         if (r.ok && m?.content && m.content.trim()) {
           return { text: m.content, reasoning: m.reasoning || '', model };
         }
-        last = { status: r.status || 502, error: (r.d?.error?.message || 'Leere Antwort') + ` (${model}, Key ${i + 1})` };
+        lastStatus = r.status || 502;
+        errors.push(`${model}: ${r.d?.error?.message || 'Leere Antwort'}`);
         // Nur bei Key-/Guthaben-/Limit-Problemen den nächsten Key probieren, sonst gleich das nächste Modell
         if (![401, 402, 403, 429].includes(r.status)) break;
       } catch (e) {
-        last = { status: 502, error: `${model}: ${e.name === 'AbortError' ? 'Zeitüberschreitung' : e.message}` };
+        errors.push(`${model}: ${e.name === 'AbortError' ? 'zu langsam' : e.message}`);
         break; // nächstes Modell
       }
     }
   }
-  return last; // alle Modelle/Keys fehlgeschlagen
+  return { status: lastStatus, error: errors.join(' | ') || 'OpenRouter nicht erreichbar' };
 }
 
 async function standard(messages) {
